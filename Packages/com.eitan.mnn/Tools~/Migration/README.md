@@ -438,3 +438,11 @@ python3 Packages/com.eitan.mnn/Tools~/Migration/migrate_siriai_conversation.py -
 阶段文字与图标垂直居中，窄屏阶段图标在等宽单元中居中；模式标题和说明使用
 不重叠的文本区域，选中标记与模式图标共享中线。对齐回归覆盖 320、480、520、568、
 800 五种宽度，并检查深浅主题的四阶段实际渲染；同输入回滚恢复修改前布局。
+
+## 本地语音模型音色选择
+
+匹配 `SiriAISpeechVoices.files.json` 基线的导入可运行 `--stage speech-voices`。
+Runtime Settings 和 Configurable Backend Inspector 使用包级 `GetVoiceOptions`，
+从当前模型导出读取音色 ID，改用选择列表；参考录音模型继续配置 WAV 和转写。
+未安装或元数据损坏时不猜测音色，旧的无效选项提示并回到模型默认。
+详见[语音合成音色选择](../../Documentation~/SpeechVoices.md)。
