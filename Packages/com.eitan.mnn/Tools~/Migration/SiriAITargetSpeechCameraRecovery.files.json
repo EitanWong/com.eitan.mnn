@@ -1,0 +1,19 @@
+{
+  "files": [
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Interaction.cs",
+      "before": "2bb19e0395778c6ad7f672356378a52b8294c7c266218e993c4a5e9c5019cb5f",
+      "after": "9c865d14da8c25c28013138ce881340a9ce5c93f39e4fe4eef06d87d52ab1866"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.TargetSpeech.cs",
+      "before": "7d5522fe992afeb848adcbf5af16042ce008bbad81999438f846bf0aebae3ea9",
+      "after": "3cae6bebeb4f091023ddec0420a660d96045604263fa1da1a5ee51b2eb9aa957"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Tests/Editor/Conversation/SiriAIVisualCameraTests.cs",
+      "before": "bb2cd29619de799dc57e8e469f9ac647879939eb9d007bbdba43660782f7da58",
+      "after": "6e2417bc8d56f7180166d5fe57cc08734791942760beaa07299fcd879a2ca0d6"
+    }
+  ]
+}

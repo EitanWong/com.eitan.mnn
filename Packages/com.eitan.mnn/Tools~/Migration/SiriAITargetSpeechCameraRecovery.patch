@@ -1,0 +1,157 @@
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Interaction.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Interaction.cs
+@@ -181,6 +181,9 @@
+                     analysis.automaticQuality = false; analysis.detectionFramesPerSecond = 25;
+                     _interaction.Camera.Configure(analysis);
+                 }
++                // A retry may be completing deferred visual speech in an already running chat.
++                // Prepare its provider before tracking can admit automatic voice input.
++                if (_targetSpeechPending) await PrepareTargetSpeechAsync(lifetime.Token, source);
+                 _interaction.StartCamera(_interactionCamera, source);
+                 _presenceSource = source; source = null;
+             }
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.TargetSpeech.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.TargetSpeech.cs
+@@ -9,21 +9,32 @@
+     public sealed partial class SiriAIChat
+     {
+         private MNNTargetSpeechSession _targetSpeech;
++        private bool _targetSpeechPending;
+         private double _visualSpeechClockOffset;
+         public MNNVisualSpeechActivityState TargetVisualSpeechState => (_presenceSource as IMNNVisualSpeechActivitySource)?.Activity.GetState(
+             System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency - _visualSpeechClockOffset) ?? MNNVisualSpeechActivityState.WaitingForVideo;
+-        public string TargetSpeechDiagnostics => _targetSpeech?.Diagnostics ?? "Target speech pickup: off.";
++        public string TargetSpeechDiagnostics => _targetSpeech?.Diagnostics ?? (_targetSpeechPending
++            ? "Target speech pickup: waiting for camera. " + VisualCameraStatus : "Target speech pickup: off.");
+ 
+-        private async Task PrepareTargetSpeechAsync(CancellationToken token)
++        private async Task PrepareTargetSpeechAsync(CancellationToken token, IMNNPresenceSource presenceSource = null)
+         {
++            token.ThrowIfCancellationRequested();
+             var acoustic = GetAcousticSettings();
+             var settings = _interaction?.ReadSettings();
+-            if (settings == null || !settings.audioVisualSpeech && !settings.referenceSpeaker && !settings.separateSpeakers && !settings.UsesVoiceIdentity) return;
+-            if (settings.audioVisualSpeech && !(_presenceSource is IMNNVisualSpeechSource))
++            if (settings == null || !settings.audioVisualSpeech && !settings.referenceSpeaker && !settings.separateSpeakers && !settings.UsesVoiceIdentity)
++            { _targetSpeechPending = false; return; }
++            presenceSource = presenceSource ?? _presenceSource;
++            if (settings.audioVisualSpeech && presenceSource == null)
++            {
++                // Camera startup can await user consent. Text remains available while presence gates voice.
++                _targetSpeechPending = true;
++                return;
++            }
++            if (settings.audioVisualSpeech && !(presenceSource is IMNNVisualSpeechSource))
+                 throw new InvalidOperationException("Target speech requires a ready camera source with synchronized target-face crops. " + VisualCameraStatus);
+-            if (settings.audioVisualSpeech && !(_presenceSource is IMNNVisualSpeechActivitySource))
++            if (settings.audioVisualSpeech && !(presenceSource is IMNNVisualSpeechActivitySource))
+                 throw new InvalidOperationException("Visual speech needs synchronized lip movement and head-facing evidence from the camera source.");
+-            _context.VisualSpeechActivity = (_presenceSource as IMNNVisualSpeechActivitySource)?.Activity;
++            _context.VisualSpeechActivity = (presenceSource as IMNNVisualSpeechActivitySource)?.Activity;
+             _context.VisualSpeechClockOffset = _visualSpeechClockOffset;
+             string root = SiriAIModelInstallation.ModelsDirectory;
+             MNNRuntime.Initialize();
+@@ -39,6 +50,7 @@
+             _targetSpeech = prepared;
+             _context.TargetSpeech = prepared;
+             _interaction.ConfigureTargetSpeech(prepared);
++            _targetSpeechPending = false;
+         }
+ 
+         private void CaptureTargetFace(float[] crop, double capturedAt, string track) =>
+@@ -46,6 +58,7 @@
+ 
+         private async Task ReleaseTargetSpeechAsync()
+         {
++            _targetSpeechPending = false;
+             var target = _targetSpeech;
+             if (target == null) return;
+             // Session stop has joined recognition. Stop observing before releasing model state.
+--- a/Assets/Samples/SiriAI/Scripts/Tests/Editor/Conversation/SiriAIVisualCameraTests.cs
++++ b/Assets/Samples/SiriAI/Scripts/Tests/Editor/Conversation/SiriAIVisualCameraTests.cs
+@@ -18,11 +18,19 @@
+         public IEnumerator CameraPermissionDenialKeepsTextChatUsableAndAllowsRetry()
+         {
+             yield return new EnterPlayMode();
+-            yield return DenyPermissionAndRetry();
+-            yield return new ExitPlayMode();
+-        }
+-
+-        private static IEnumerator DenyPermissionAndRetry()
++            yield return DenyPermissionAndRetry(false);
++            yield return new ExitPlayMode();
++        }
++
++        [UnityTest]
++        public IEnumerator CameraPermissionDenialWithTargetSpeechKeepsTextChatUsableAndAllowsRetry()
++        {
++            yield return new EnterPlayMode();
++            yield return DenyPermissionAndRetry(true);
++            yield return new ExitPlayMode();
++        }
++
++        private static IEnumerator DenyPermissionAndRetry(bool targetSpeech)
+         {
+             var root = new GameObject("Recoverable camera permission denial");
+             var chat = root.AddComponent<SiriAIChat>();
+@@ -41,7 +49,13 @@
+                 chat.SetAcousticSettings(new SiriAIAcousticSettings
+                 {
+                     enabled = false,
+-                    interaction = new MNNInteractionSettings { visualPresence = true }
++                    interaction = new MNNInteractionSettings
++                    {
++                        visualPresence = true,
++                        audioVisualSpeech = targetSpeech,
++                        referenceSpeaker = targetSpeech,
++                        separateSpeakers = targetSpeech
++                    }
+                 });
+                 Task starting = chat.StartConversationAsync();
+                 yield return AwaitCameraOperation(starting);
+@@ -56,6 +70,21 @@
+                 yield return AwaitCameraOperation(sending);
+                 sending.GetAwaiter().GetResult();
+                 Assert.That(submitted, Is.EqualTo("Text still works"));
++                if (targetSpeech)
++                {
++                    var saved = chat.Interaction.ReadSettings();
++                    Assert.IsTrue(saved.audioVisualSpeech && saved.referenceSpeaker && saved.separateSpeakers,
++                        "Camera denial must not erase the user's target-speech preferences.");
++                    StringAssert.Contains("waiting for camera", chat.TargetSpeechDiagnostics);
++                    Assert.IsFalse(chat.Interaction.CanStartInteraction);
++                    var context = SiriAITestAccess.Field<SiriAIChatContext>(chat, "_context");
++                    Assert.IsNull(context.TargetSpeech);
++                    context.Input.SetRealtime(true);
++                    Task<float[]> preparing = context.PrepareVoiceAsync(new float[16000], CancellationToken.None);
++                    yield return AwaitCameraOperation(preparing);
++                    Assert.IsNull(preparing.GetAwaiter().GetResult(), "Automatic voice must wait for qualified visual evidence.");
++                    context.Input.SetRealtime(false);
++                }
+ 
+                 chat.RetryVisualCamera();
+                 SiriAITestAccess.Call(chat, "UpdateInteractionPresence");
+@@ -67,7 +96,22 @@
+                 Assert.IsFalse(chat.IsVisualLoading);
+                 Assert.IsNull(chat.LastError);
+                 Assert.That(backend.Attempts, Is.EqualTo(1), "Retry must preserve the conversation's model owner.");
+-                TestContext.WriteLine("denied: chat=Running text=sent loading=False camera=closed visualModelLoads=0 permissionRequests=2 globalError=none");
++                if (targetSpeech)
++                {
++                    Task restarting = chat.RestartConversationAsync();
++                    yield return AwaitCameraOperation(restarting);
++                    restarting.GetAwaiter().GetResult();
++                    Assert.That(chat.SessionComponent.State, Is.EqualTo(MNNRealtimeSessionState.Running));
++                    Assert.That(requests, Is.EqualTo(3));
++                    Assert.IsNull(chat.LastError);
++                    StringAssert.Contains("waiting for camera", chat.TargetSpeechDiagnostics);
++                    Task sendingAfterRestart = chat.SendTextAsync("Text survives restart");
++                    yield return AwaitCameraOperation(sendingAfterRestart);
++                    sendingAfterRestart.GetAwaiter().GetResult();
++                    Assert.That(submitted, Is.EqualTo("Text survives restart"));
++                }
++                TestContext.WriteLine("denied: targetSpeech=" + targetSpeech +
++                    " chat=Running text=sent loading=False camera=closed visualModelLoads=0 permissionRequests=" + requests + " globalError=none");
+                 Task stopping = chat.StopConversationAsync();
+                 yield return AwaitCameraOperation(stopping);
+                 stopping.GetAwaiter().GetResult();
