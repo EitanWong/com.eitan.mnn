@@ -1,0 +1,14 @@
+{
+  "files": [
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Interaction.cs",
+      "before": "307539f95bd3a3b01ba584ee40db21d2592289e2b307d837ac196c3da0b42f79",
+      "after": "2bb19e0395778c6ad7f672356378a52b8294c7c266218e993c4a5e9c5019cb5f"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Tests/Editor/Conversation/SiriAIVisualCameraTests.cs",
+      "before": "206ad8348b67aa6fd7b26e53c810a5c26fa05c69cef5d8556b42ca291b00cae2",
+      "after": "bb2cd29619de799dc57e8e469f9ac647879939eb9d007bbdba43660782f7da58"
+    }
+  ]
+}

@@ -1,0 +1,175 @@
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Interaction.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Interaction.cs
+@@ -23,8 +23,9 @@
+         private bool _interactionStartupReady;
+         private string _visualCameraError;
+         public WebCamTexture VisualCamera => _interactionCamera;
+-        public bool IsVisualLoading => !_visualReady || _visualStarting || !_presenceChange.IsCompleted || IsPreparingConversation ||
+-            _interactionCamera == null || !_interactionCamera.isPlaying;
++        public bool IsVisualLoading => string.IsNullOrEmpty(_visualCameraError) &&
++            (!_visualReady || _visualStarting || !_presenceChange.IsCompleted || IsPreparingConversation ||
++            _interactionCamera == null || !_interactionCamera.isPlaying);
+         public string VisualCameraStatus => !string.IsNullOrEmpty(_visualCameraError) ? _visualCameraError :
+             _interaction == null || !_interaction.ReadSettings().visualPresence ? "Vision is off. Enable vision and save to start the camera." :
+             _visualStarting ? "Starting camera and visual models…" : !_visualReady ? "Waiting for camera and first visual observation…" :
+@@ -40,6 +41,7 @@
+         }
+         /// <summary>Optional model-family adapter; invoked on a worker. Caller transfers source ownership to this session.</summary>
+         public Func<MNNInteractionSettings, CancellationToken, IMNNPresenceSource> PresenceSourceFactory { get; set; }
++        internal Func<CancellationToken, Task<bool>> CameraPermissionRequest { get; set; } = SiriAICameraAccess.RequestAsync;
+         public MNNFaceGallery EnrolledFaces { get; } = new MNNFaceGallery();
+         /// <summary>Supported multimodal request adapters may explicitly consume this fresh image; never retain it across targets.</summary>
+         public bool TryGetInteractionImage(out MNNRgbImage image)
+@@ -140,9 +142,14 @@
+                 previous?.Dispose();
+                 if (!settings.visualPresence) return;
+                 var camera = settings.camera ?? new MNNCameraSettings(); camera.Validate();
+-                if (!SiriAICameraAccess.HasSystemAccess && !await RequestCameraPermission(lifetime.Token))
+-                    throw new UnauthorizedAccessException("Camera permission is required for visual presence. Allow camera access in system settings, then retry.");
++                bool cameraAllowed = await RequestCameraPermission(lifetime.Token);
+                 lifetime.Token.ThrowIfCancellationRequested();
++                if (!cameraAllowed)
++                {
++                    // Vision is optional. Keep the denial local so text chat and retry remain usable.
++                    _visualCameraError = "Camera permission is required for visual presence. Allow camera access in system settings, then retry.";
++                    return;
++                }
+                 var devices = WebCamTexture.devices;
+                 int selected = MNNCameraSettings.SelectDevice(Array.ConvertAll(devices, device => device.name),
+                     Array.ConvertAll(devices, device => device.isFrontFacing), camera.deviceName);
+@@ -279,7 +286,7 @@
+             released.TrySetResult(true);
+         }
+ 
+-        private static Task<bool> RequestCameraPermission(CancellationToken token) => SiriAICameraAccess.RequestAsync(token);
++        private Task<bool> RequestCameraPermission(CancellationToken token) => CameraPermissionRequest(token);
+ 
+         private async Task StopInteractionAsync()
+         {
+--- a/Assets/Samples/SiriAI/Scripts/Tests/Editor/Conversation/SiriAIVisualCameraTests.cs
++++ b/Assets/Samples/SiriAI/Scripts/Tests/Editor/Conversation/SiriAIVisualCameraTests.cs
+@@ -13,6 +13,124 @@
+     public sealed class SiriAIVisualCameraTests
+     {
+         private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
++
++        [UnityTest]
++        public IEnumerator CameraPermissionDenialKeepsTextChatUsableAndAllowsRetry()
++        {
++            yield return new EnterPlayMode();
++            yield return DenyPermissionAndRetry();
++            yield return new ExitPlayMode();
++        }
++
++        private static IEnumerator DenyPermissionAndRetry()
++        {
++            var root = new GameObject("Recoverable camera permission denial");
++            var chat = root.AddComponent<SiriAIChat>();
++            var audio = root.AddComponent<SiriAIRetryTestAudio>();
++            var backend = root.AddComponent<SiriAIRetryTestBackend>();
++            backend.FailuresRemaining = 0;
++            string submitted = null;
++            backend.TextSubmission = (text, token) => { submitted = text; return Task.CompletedTask; };
++            int requests = 0, loads = 0;
++            chat.CameraPermissionRequest = token => { ++requests; return Task.FromResult(false); };
++            chat.PresenceSourceFactory = (settings, token) => { ++loads; throw new AssertionException("Denied camera must not load visual models."); };
++            try
++            {
++                chat.Configure(audio, root.AddComponent<MNNRealtimeSessionComponent>());
++                chat.SetBackend(backend);
++                chat.SetAcousticSettings(new SiriAIAcousticSettings
++                {
++                    enabled = false,
++                    interaction = new MNNInteractionSettings { visualPresence = true }
++                });
++                Task starting = chat.StartConversationAsync();
++                yield return AwaitCameraOperation(starting);
++                starting.GetAwaiter().GetResult();
++                Assert.That(requests, Is.EqualTo(1));
++                Assert.That(chat.SessionComponent.State, Is.EqualTo(MNNRealtimeSessionState.Running));
++                Assert.IsNull(chat.LastError, "Optional camera denial must not enter the global chat error path.");
++                Assert.IsNull(chat.VisualCamera);
++                Assert.IsFalse(chat.IsVisualLoading, "Show the recovery message instead of a perpetual spinner.");
++                StringAssert.Contains("Camera permission is required", chat.VisualCameraStatus);
++                Task sending = chat.SendTextAsync("Text still works");
++                yield return AwaitCameraOperation(sending);
++                sending.GetAwaiter().GetResult();
++                Assert.That(submitted, Is.EqualTo("Text still works"));
++
++                chat.RetryVisualCamera();
++                SiriAITestAccess.Call(chat, "UpdateInteractionPresence");
++                var retry = (Task)typeof(SiriAIChat).GetField("_presenceChange", Private).GetValue(chat);
++                yield return AwaitCameraOperation(retry);
++                retry.GetAwaiter().GetResult();
++                Assert.That(requests, Is.EqualTo(2), "Retry must request permission again.");
++                Assert.That(loads, Is.Zero);
++                Assert.IsFalse(chat.IsVisualLoading);
++                Assert.IsNull(chat.LastError);
++                Assert.That(backend.Attempts, Is.EqualTo(1), "Retry must preserve the conversation's model owner.");
++                TestContext.WriteLine("denied: chat=Running text=sent loading=False camera=closed visualModelLoads=0 permissionRequests=2 globalError=none");
++                Task stopping = chat.StopConversationAsync();
++                yield return AwaitCameraOperation(stopping);
++                stopping.GetAwaiter().GetResult();
++            }
++            finally { UnityEngine.Object.DestroyImmediate(root); }
++        }
++
++        private static IEnumerator AwaitCameraOperation(Task operation)
++        {
++            double deadline = Time.realtimeSinceStartupAsDouble + 10;
++            while (!operation.IsCompleted && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
++            Assert.IsTrue(operation.IsCompleted, "Managed camera operation did not complete within ten seconds.");
++        }
++
++        [UnityTest]
++        public IEnumerator StoppingDuringCameraPermissionDoesNotReportDenialOrOpenCamera()
++        {
++            yield return new EnterPlayMode();
++            yield return StopDuringPermission();
++            yield return new ExitPlayMode();
++        }
++
++        private static IEnumerator StopDuringPermission()
++        {
++            var root = new GameObject("Cancelled camera permission request");
++            var chat = root.AddComponent<SiriAIChat>();
++            var backend = root.AddComponent<SiriAIRetryTestBackend>();
++            backend.FailuresRemaining = 0;
++            var permission = new TaskCompletionSource<bool>();
++            bool requested = false;
++            chat.CameraPermissionRequest = async token =>
++            {
++                requested = true;
++                using (token.Register(() => permission.TrySetCanceled())) return await permission.Task;
++            };
++            chat.PresenceSourceFactory = (settings, token) => { throw new AssertionException("Cancelled startup must not load visual models."); };
++            try
++            {
++                chat.Configure(root.AddComponent<SiriAIRetryTestAudio>(), root.AddComponent<MNNRealtimeSessionComponent>());
++                chat.SetBackend(backend);
++                chat.SetAcousticSettings(new SiriAIAcousticSettings
++                {
++                    enabled = false,
++                    interaction = new MNNInteractionSettings { visualPresence = true }
++                });
++                Task starting = chat.StartConversationAsync();
++                double deadline = Time.realtimeSinceStartupAsDouble + 10;
++                while (!requested && Time.realtimeSinceStartupAsDouble < deadline) yield return null;
++                Assert.IsTrue(requested);
++                Assert.IsFalse(starting.IsCompleted);
++                Task stopping = chat.StopConversationAsync();
++                yield return AwaitCameraOperation(stopping);
++                stopping.GetAwaiter().GetResult();
++                yield return AwaitCameraOperation(starting);
++                Assert.IsFalse(starting.IsFaulted, starting.Exception?.ToString());
++                Assert.IsTrue(permission.Task.IsCanceled);
++                Assert.IsNull(chat.VisualCamera);
++                Assert.IsNull(chat.LastError);
++                StringAssert.DoesNotContain("permission is required", chat.VisualCameraStatus);
++                TestContext.WriteLine("cancelled: pending permission joined camera=closed globalError=none");
++            }
++            finally { permission.TrySetCanceled(); UnityEngine.Object.DestroyImmediate(root); }
++        }
+ 
+         [UnityTest]
+         public IEnumerator DisablingChatReleasesCameraBeforeAudioShutdownCompletes()
