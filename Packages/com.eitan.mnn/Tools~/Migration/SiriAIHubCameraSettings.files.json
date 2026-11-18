@@ -1,0 +1,9 @@
+{
+  "files": [
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Core/Presentation/SiriAICameraAccess.cs",
+      "before": "61b88812bcc70f9426b596f2f57dbce9bca37e822a1631f41de72008de183108",
+      "after": "aca2b3a07a5191aa220de029fc7a4f9dcc559d7b4ef5797f3dafa2be2ebcd15f"
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Core/Presentation/SiriAICameraAccess.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Core/Presentation/SiriAICameraAccess.cs
+@@ -8,6 +8,10 @@
+     /// <summary>Camera authorization for the process that macOS actually attributes capture to.</summary>
+     internal static class SiriAICameraAccess
+     {
++#if UNITY_EDITOR_OSX
++        private static bool _openedCameraSettings;
++#endif
++
+         internal static bool HasSystemAccess
+         {
+             get
+@@ -25,13 +29,24 @@
+         {
+             token.ThrowIfCancellationRequested();
+             int status = MacWindow.CameraAuthorizationStatus;
+-            if (status != 0) return status == 3;
+-            var request = MacWindow.RequestCameraAccess();
+-            var cancelled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+-            // Cancelling a caller must not invalidate a block still owned by the OS permission dialog.
+-            using (token.Register(() => cancelled.TrySetCanceled())) await await Task.WhenAny(request, cancelled.Task);
++            if (status == 0)
++            {
++                var request = MacWindow.RequestCameraAccess();
++                var cancelled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
++                // Cancelling a caller must not invalidate a block still owned by the OS permission dialog.
++                using (token.Register(() => cancelled.TrySetCanceled())) await await Task.WhenAny(request, cancelled.Task);
++                status = MacWindow.CameraAuthorizationStatus;
++            }
+             token.ThrowIfCancellationRequested();
+-            return HasSystemAccess;
++#if UNITY_EDITOR_OSX
++            // Setup, visual startup and retry share this entry point. Don't reopen Settings on every retry.
++            if (status == 2 && !Application.isBatchMode && !_openedCameraSettings)
++            {
++                _openedCameraSettings = true;
++                Application.OpenURL("x-apple.systempreferences:com.apple.preference.security?Privacy_Camera");
++            }
++#endif
++            return status == 3;
+         }
+ #else
+         internal static async Task<bool> RequestAsync(CancellationToken token)
+@@ -51,9 +66,14 @@
+ #if UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX
+             if (!HasSystemAccess) return new UnauthorizedAccessException(
+                 "macOS has not authorized camera capture for this launch. " +
++#if UNITY_EDITOR_OSX
++                "In System Settings > Privacy & Security > Camera, enable Unity Hub or Unity, whichever is listed, then retry. " +
++#else
+                 "If Unity was opened by Unity Hub, quit the Editor and open Unity.app directly, " +
+-                "then allow camera access in System Settings > Privacy & Security > Camera. " + deviceFailure);
++                "then allow camera access in System Settings > Privacy & Security > Camera. " +
+ #endif
++                deviceFailure);
++#endif
+             return new TimeoutException(deviceFailure);
+         }
+     }
