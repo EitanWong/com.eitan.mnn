@@ -1,0 +1,44 @@
+{
+  "files": [
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.IdentityGuide.cs",
+      "before": "14b0cc397a14e41792d2a368f12a537dbd0d6bff5619a8bc53e1a4bac72c85df",
+      "after": "a834d833da1820c7daa6949d3d46380b2203f894cd7049c40afe935557bff6cb"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.IdentityManager.cs",
+      "before": "1176718802b6326744e4bda2a93c0ebe0565661270b85479d127d403d26e182b",
+      "after": "56b7c19baab94d11b09b6b1f76db527629af0dfef9770461f45266df935dc83f"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/UI/SiriAIActionIcon.cs",
+      "before": "bd64c87299b6e3e3f59582f59ee0087689ff44405d2dabac5b4f9d4aec84296a",
+      "after": "52b71a7e3895423d3eb47e14936be4c57c6ed3195b24d14ca413502e2754a210"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Core/Presentation/SiriAILocalization.cs",
+      "before": "679ef645e286094b6c24ea1876653bc2a6e8b0fd334da601157544805563427b",
+      "after": "1114f932524dda536bc4061083546de1cb6ff3c2171da6118abf1d16402f9b4c"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIFaceAccessGuideTests.cs",
+      "before": "857ce9573d67a5a9d587ad619979503054c4dd04e6d7e7b8e16b950b8757cc63",
+      "after": "0ecbadac1b60846cb8899931806debb33f72499cf0e0985615bdd1e4fcf96e07"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIMemoryPageTests.cs",
+      "before": "3b0d127c6158c93ddb8a6f82a2bbed7052c4abd2a49f05c81429519918673e8f",
+      "after": "ada4b4955e48771938c0595909c725d3537ac3abcde3bb619e188f777051ba91"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/UI/SiriAIPeopleGrid.cs",
+      "before": null,
+      "after": "997e81b5afe6e2ee8ca0e3792124404fe3af6f4dcd96c506bbd70de019b9f997"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/UI/SiriAIPeopleGrid.cs.meta",
+      "before": null,
+      "after": "ec1b4a2246f4e5cc713ceab067e9b3b9ba30dab6644a50cec7fcdca49b7cb325"
+    }
+  ]
+}

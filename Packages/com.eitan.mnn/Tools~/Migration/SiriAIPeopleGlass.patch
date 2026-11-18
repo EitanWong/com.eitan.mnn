@@ -1,0 +1,702 @@
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.IdentityGuide.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.IdentityGuide.cs
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.IdentityGuide.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.IdentityGuide.cs
+@@ -24,6 +24,7 @@
+         private string _identityUpdating;
+         private bool _identityFace, _identityVoice;
+         private Rect _identityGuideBounds;
++        private float _identityPanelHeight;
+ 
+         private void OpenIdentityGuide(string id, bool face, bool voice)
+         {
+@@ -48,9 +49,11 @@
+             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(cancel.gameObject);
+         }
+ 
+-        private RectTransform OpenIdentityPanel(string heading, out Image scrim, out RectTransform header, out RectTransform scrollRoot)
++        private RectTransform OpenIdentityPanel(string heading, out Image scrim, out RectTransform header, out RectTransform scrollRoot,
++            float height = 620f, bool showSteps = true)
+         {
+             CloseIdentityGuide();
++            _identityPanelHeight = height;
+             _identityGuide = RectObject("Identity Registration Guide", _settingsRoot);
+             Stretch(_identityGuide); _identityGuide.SetAsLastSibling();
+             scrim = _identityGuide.gameObject.AddComponent<Image>(); scrim.color = new Color(0, 0, 0, .6f);
+@@ -58,20 +61,31 @@
+             _identityGuideBounds = default;
+             _identityCard.anchorMin = _identityCard.anchorMax = _identityCard.pivot = Vector2.zero;
+             var surface = _identityCard.gameObject.AddComponent<SiriAIRoundedRect>(); surface.Radius = SettingsSheetRadius;
+-            SetAppearanceColor(surface, new Color(.06f, .08f, .12f, 1));
+-            _identityCard.gameObject.AddComponent<Mask>().showMaskGraphic = true;
++            var fallback = new Color(.06f, .08f, .12f, 1);
++            SetAppearanceColor(surface, fallback);
++            _identityCard.gameObject.AddComponent<Mask>().showMaskGraphic = _settingsGlassMaterial == null;
++            if (_settingsGlassMaterial != null)
++            {
++                GlassCapture(_identityGuide, 5);
++                _identityCard.SetAsLastSibling();
++                var glass = SiriAIUIFactory.CreateSurfaceLayer(_identityCard, "Identity Liquid Glass", _settingsGlassMaterial, Color.white);
++                GlassSurfaceLayer(glass.transform, 5);
++                GlassScope(_identityCard, 6);
++                GlassCapture(_identityCard, 6);
++            }
+             header = RectObject("Guide Header", _identityCard);
+             header.anchorMin = new Vector2(0, 1); header.anchorMax = Vector2.one;
+-            header.offsetMin = new Vector2(20, -86); header.offsetMax = new Vector2(-20, -16);
++            header.offsetMin = new Vector2(20, showSteps ? -86 : -52); header.offsetMax = new Vector2(-20, -16);
+             var title = Label(header, heading, 24, Ink);
+             title.fontStyle = FontStyle.Bold;
+             title.rectTransform.anchorMin = new Vector2(0, 1); title.rectTransform.anchorMax = Vector2.one;
+             title.rectTransform.offsetMin = new Vector2(0, -34); title.rectTransform.offsetMax = Vector2.zero;
+             _identityStep = Label(header, "", 16, Muted);
++            _identityStep.gameObject.SetActive(showSteps);
+             _identityStep.rectTransform.anchorMin = Vector2.zero; _identityStep.rectTransform.anchorMax = new Vector2(1, 0);
+             _identityStep.rectTransform.offsetMin = Vector2.zero; _identityStep.rectTransform.offsetMax = new Vector2(0, 28);
+             scrollRoot = RectObject("Guide Scroll", _identityCard);
+-            Stretch(scrollRoot); scrollRoot.offsetMin = new Vector2(20, 86); scrollRoot.offsetMax = new Vector2(-20, -98);
++            Stretch(scrollRoot); scrollRoot.offsetMin = new Vector2(20, showSteps ? 86 : 80); scrollRoot.offsetMax = new Vector2(-20, showSteps ? -98 : -60);
+             scrollRoot.gameObject.AddComponent<Image>().color = new Color(1, 1, 1, .001f);
+             var scroll = scrollRoot.gameObject.AddComponent<ScrollRect>();
+             scroll.horizontal = false; scroll.movementType = ScrollRect.MovementType.Clamped; scroll.scrollSensitivity = 24;
+@@ -92,15 +106,16 @@
+             footer.offsetMin = new Vector2(20, 20); footer.offsetMax = new Vector2(-20, 70);
+             var actions = footer.gameObject.AddComponent<HorizontalLayoutGroup>(); actions.spacing = 10;
+             actions.childControlWidth = actions.childControlHeight = true; actions.childForceExpandWidth = true;
++            actions.childForceExpandHeight = false;
+             return footer;
+         }
+ 
+         private Button IdentityPanelButton(RectTransform parent, string title, Action action, bool primary = false)
+         {
+-            var button = SettingsButton(parent, title, GlassInset, Ink);
++            var button = SettingsButton(parent, title, GlassInset, Ink, 15);
+             FixedHeight(button.gameObject, 44);
+-            button.targetGraphic.material = null;
+-            SetAppearanceColor(button.targetGraphic, primary ? new Color(.1f, .24f, .28f, 1) : new Color(.1f, .13f, .19f, 1));
++            if (primary && _primaryGlassMaterial != null) button.targetGraphic.material = _primaryGlassMaterial;
++            BindGlassLayers(button.transform);
+             button.onClick.AddListener(() => action());
+             return button;
+         }
+@@ -108,6 +123,7 @@
+         private void ShowIdentityPanel(Image scrim, RectTransform header, RectTransform scrollRoot, RectTransform footer)
+         {
+             LayoutIdentityGuide(); Canvas.ForceUpdateCanvases();
++            BindGlassLayers(_identityCard);
+             _identityTransition = _identityCard.gameObject.AddComponent<SiriAISurfaceTransition>();
+             _identityTransition.Configure(null, () => SettingsMotion, SettingsSheetRadius, scrim, true, header, scrollRoot, footer);
+         }
+@@ -131,7 +147,7 @@
+         {
+             if (_identityGuide == null || _identityCard == null) return;
+             var available = _identityGuide.rect.size;
+-            var size = new Vector2(Mathf.Min(480, Mathf.Max(0, available.x - 32)), Mathf.Min(620, Mathf.Max(0, available.y - 32)));
++            var size = new Vector2(Mathf.Min(480, Mathf.Max(0, available.x - 32)), Mathf.Min(_identityPanelHeight, Mathf.Max(0, available.y - 32)));
+             var bounds = new Rect((available - size) * .5f, size);
+             if (_identityGuideBounds == bounds) return;
+             _identityGuideBounds = bounds;
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.IdentityManager.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.IdentityManager.cs
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.IdentityManager.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.IdentityManager.cs
+@@ -3,6 +3,7 @@
+ using System.Linq;
+ using MNN.Unity;
+ using UnityEngine;
++using UnityEngine.EventSystems;
+ using UnityEngine.UI;
+ 
+ namespace MNN.Samples.SiriAI
+@@ -10,6 +11,7 @@
+     public sealed partial class SiriAIChatView
+     {
+         private const int PeopleTab = 16;
++        private const float PersonNamePanelHeight = 188f;
+         private readonly List<Texture2D> _identityThumbnails = new List<Texture2D>();
+ 
+         private void BuildPeopleSettings()
+@@ -17,33 +19,138 @@
+             var settings = _settingsDraft?.Acoustics?.interaction;
+             if (settings == null) return;
+             settings.identities = settings.identities ?? Array.Empty<MNNInteractionIdentity>();
+-            AddSettingsTitle("People", "Name, preview and manage everyone recorded on this device. Save settings to apply changes.");
+-            var add = SettingsButton(_settingsContent, "Add person", GlassInset, Ink);
+-            FixedHeight(add.gameObject, 44);
+-            add.onClick.AddListener(() => OpenPersonPanel(null));
+-            if (settings.identities.Length == 0) SettingsDescription("No people recorded yet.");
++            var toolbar = PersonActionRow(_settingsContent, "People Toolbar");
++            var summary = RectObject("People Summary", toolbar);
++            var stack = summary.gameObject.AddComponent<VerticalLayoutGroup>();
++            stack.childControlWidth = stack.childControlHeight = true;
++            stack.childForceExpandHeight = false;
++            summary.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
++            var heading = Label(summary, "People", 22, Ink);
++            heading.fontStyle = FontStyle.Bold;
++            heading.alignment = TextAnchor.MiddleLeft;
++            if (settings.identities.Length > 0)
++                Label(summary, LocalizeFormat("People: {0}", settings.identities.Length), 14, Muted, false);
++            var add = IdentityPanelButton(toolbar, "Add person", () => OpenPersonPanel(null), true);
++            var addSize = add.GetComponent<LayoutElement>();
++            addSize.minWidth = addSize.preferredWidth = add.GetComponentInChildren<Text>().preferredWidth + 32;
++            if (settings.identities.Length == 0)
++            {
++                SettingsDescription("No people recorded yet.");
++                return;
++            }
++
++            var grid = RectObject("People Grid", _settingsContent).gameObject.AddComponent<SiriAIPeopleGrid>();
++            grid.spacing = new Vector2(10, 10);
+             for (int i = 0; i < settings.identities.Length; ++i)
+-                BuildPersonSettings(settings.identities[i], i + 1);
++                BuildPersonCard(grid, settings.identities[i], i + 1, settings.identities.Length > 1);
+         }
+ 
+-        private void BuildPersonSettings(MNNInteractionIdentity person, int number)
++        private void BuildPersonCard(SiriAIPeopleGrid grid, MNNInteractionIdentity person, int number, bool canReorder)
+         {
+-            var row = AddSettingsField(string.IsNullOrWhiteSpace(person.displayName) ? LocalizeFormat("Person {0}", number) : person.displayName,
+-                Localize(person.face.Length > 0 ? "Face recorded" : "No face recording") + " · " +
+-                Localize(person.voice.Length > 0 ? "Voice recorded" : "No voice recording"));
+-            var frame = RectObject("Person portrait", row);
+-            FixedHeight(frame.gameObject, 96);
++            var card = RectObject("Person " + person.id, grid.transform);
++            card.gameObject.AddComponent<CanvasGroup>();
++            var edit = SettingsButton(card, "Edit person", GlassInset, Ink, 15);
++            Stretch((RectTransform)edit.transform);
++            edit.GetComponentInChildren<Text>().enabled = false;
++            edit.onClick.AddListener(() => OpenPersonPanel(person.id));
++            BindGlassLayers(edit.transform);
++
++            var frame = RectObject("Person portrait", edit.transform);
++            frame.anchorMin = frame.anchorMax = new Vector2(.5f, 1);
++            frame.anchoredPosition = new Vector2(0, -33);
++            frame.sizeDelta = new Vector2(46, 46);
++            var clip = frame.gameObject.AddComponent<SiriAIRoundedRect>();
++            clip.Radius = 12;
++            clip.raycastTarget = false;
++            frame.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+             var portrait = RectObject("Person preview", frame).gameObject.AddComponent<RawImage>();
+             portrait.raycastTarget = false;
+             portrait.texture = ReadIdentityThumbnail(person);
++            Stretch(portrait.rectTransform);
+             var aspect = portrait.gameObject.AddComponent<AspectRatioFitter>();
+             aspect.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+             aspect.aspectRatio = (float)portrait.texture.width / portrait.texture.height;
+-            var edit = SettingsButton(row, "Edit person", GlassInset, Ink);
+-            FixedHeight(edit.gameObject, 44);
+-            edit.onClick.AddListener(() => OpenPersonPanel(person.id));
++            if (portrait.texture.width == 2 && portrait.texture.height == 2)
++            {
++                var icon = RectObject("Person silhouette", frame).gameObject.AddComponent<SiriAIActionIcon>();
++                Stretch(icon.rectTransform, 10, 10);
++                icon.Glyph = SiriAIActionGlyph.People;
++                icon.color = Color.white;
++                icon.raycastTarget = false;
++            }
++
++            var title = PersonCardLabel(edit.transform, PersonDisplayName(person, number), 15, Ink, 58, 20, false);
++            title.fontStyle = FontStyle.Bold;
++            PersonCardLabel(edit.transform, person.face.Length > 0 ? "Face recorded" : "Face not set", 12, Muted, 80, 16);
++            PersonCardLabel(edit.transform, person.voice.Length > 0 ? "Voice recorded" : "Voice not set", 12, Muted, 96, 16);
++            if (!person.allowed) PersonCardLabel(edit.transform, "Blocked", 12, new Color(1f, .63f, .59f), 9, 16, top: false);
++            if (canReorder) AddPersonReorderHandle(grid, card, edit.transform, person.allowed);
+         }
+ 
++        private void AddPersonReorderHandle(SiriAIPeopleGrid grid, RectTransform card, Transform parent, bool allowed)
++        {
++            var handle = RectObject("Reorder person", parent);
++            handle.anchorMin = Vector2.zero; handle.anchorMax = new Vector2(1, 0);
++            handle.offsetMin = new Vector2(allowed ? 8 : 4, 0);
++            handle.offsetMax = new Vector2(allowed ? -8 : -74, 44);
++            handle.gameObject.AddComponent<Image>().color = new Color(1, 1, 1, .001f);
++            var icon = RectObject("Reorder grip", handle).gameObject.AddComponent<SiriAIActionIcon>();
++            icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = new Vector2(.5f, .5f);
++            icon.rectTransform.sizeDelta = new Vector2(16, 16);
++            icon.Glyph = SiriAIActionGlyph.Reorder;
++            SetAppearanceColor(icon, Muted);
++            icon.raycastTarget = false;
++            grid.AddHandle(card, handle.gameObject, _settingsScroll, (from, to) => MoveDraftPerson(from, to));
++        }
++
++        private Text PersonCardLabel(Transform parent, string value, int size, Color color, float offset, float height,
++            bool localize = true, bool top = true)
++        {
++            var label = Label(parent, value, size, color, localize);
++            label.alignment = top ? TextAnchor.MiddleCenter : TextAnchor.MiddleRight;
++            label.horizontalOverflow = HorizontalWrapMode.Wrap;
++            label.verticalOverflow = VerticalWrapMode.Truncate;
++            label.rectTransform.anchorMin = new Vector2(0, top ? 1 : 0);
++            label.rectTransform.anchorMax = new Vector2(1, top ? 1 : 0);
++            label.rectTransform.offsetMin = new Vector2(6, top ? -offset - height : offset);
++            label.rectTransform.offsetMax = new Vector2(-6, top ? -offset : offset + height);
++            return label;
++        }
++
++        private string PersonDisplayName(MNNInteractionIdentity person, int number) => string.IsNullOrWhiteSpace(person.displayName)
++            ? LocalizeFormat("Person {0}", number) : person.displayName;
++
++        private RectTransform PersonActionRow(Transform parent, string name, bool equalWidth = false)
++        {
++            var row = RectObject(name, parent);
++            var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
++            layout.spacing = 8;
++            layout.childControlWidth = layout.childControlHeight = true;
++            layout.childForceExpandWidth = equalWidth;
++            layout.childForceExpandHeight = false;
++            return row;
++        }
++
++        private void MoveDraftPerson(int from, int to, string reopen = null)
++        {
++            var settings = _settingsDraft.Acoustics.interaction;
++            var people = settings.identities;
++            if (from < 0 || to < 0 || from >= people.Length || to >= people.Length || from == to) return;
++            var moving = people[from];
++            if (from < to) Array.Copy(people, from + 1, people, from, to - from);
++            else Array.Copy(people, to, people, to + 1, from - to);
++            people[to] = moving;
++            RefreshPeopleSettings();
++            if (reopen != null) OpenPersonPanel(reopen);
++        }
++
++        private void RefreshPeopleSettings()
++        {
++            float offset = SettingsScrollOffset;
++            ShowSettingsTab(PeopleTab, false);
++            RestoreSettingsScrollOffset(offset);
++        }
++
+         private MNNInteractionIdentity FindDraftPerson(string id) => string.IsNullOrEmpty(id) ? null :
+             Array.Find(_settingsDraft?.Acoustics?.interaction?.identities ?? Array.Empty<MNNInteractionIdentity>(), person => person.id == id);
+ 
+@@ -52,7 +159,9 @@
+             if (!ReadSettingsFields()) return;
+             var person = FindDraftPerson(id);
+             if (id != null && person == null) return;
+-            var body = OpenIdentityPanel(person == null ? "Add person" : "Edit person", out var scrim, out var header, out var scrollRoot);
++            bool adding = person == null;
++            var body = OpenIdentityPanel(adding ? "Add person" : "Edit person", out var scrim, out var header, out var scrollRoot,
++                adding ? PersonNamePanelHeight : 548f, false);
+             var name = ConversationInput(body, "Person name");
+             name.characterLimit = 64;
+             name.SetTextWithoutNotify(person?.displayName ?? "");
+@@ -60,11 +169,12 @@
+             var validation = Label(body, "", 15, Muted);
+             validation.gameObject.SetActive(false);
+             var footer = IdentityPanelFooter();
+-            IdentityPanelButton(footer, person == null ? "Add person" : "Apply name",
+-                () => SaveDraftPerson(person, name.text, validation), true);
+-            IdentityPanelButton(footer, person == null ? "Cancel" : "Close", CloseIdentityGuide);
+-            if (person != null) BuildPersonActions(body, person);
++            IdentityPanelButton(footer, adding ? "Cancel" : "Close", CloseIdentityGuide);
++            IdentityPanelButton(footer, adding ? "Add person" : "Apply name", () => SaveDraftPerson(person, name.text, validation), true);
++            if (!adding) BuildPersonActions(body, person);
+             ShowIdentityPanel(scrim, header, scrollRoot, footer);
++            if (adding && Application.isPlaying && (Application.isEditor || !Application.isMobilePlatform) && EventSystem.current != null)
++                name.ActivateInputField();
+         }
+ 
+         private void SaveDraftPerson(MNNInteractionIdentity person, string input, Text validation)
+@@ -73,8 +183,9 @@
+             if (name.Length == 0 || name.Length > 64)
+             {
+                 validation.text = Localize("Enter a name of 1 to 64 characters.");
+-                FixedHeight(validation.gameObject, 44);
++                if (person == null) _identityPanelHeight = PersonNamePanelHeight + 44;
+                 validation.gameObject.SetActive(true);
++                LayoutIdentityGuide();
+                 return;
+             }
+             if (person == null)
+@@ -84,30 +195,56 @@
+                 settings.identities = (settings.identities ?? Array.Empty<MNNInteractionIdentity>()).Append(person).ToArray();
+             }
+             person.displayName = name;
+-            ShowSettingsTab(PeopleTab, false);
++            RefreshPeopleSettings();
+             OpenPersonPanel(person.id);
+         }
+ 
+         private void BuildPersonActions(RectTransform body, MNNInteractionIdentity person)
+         {
+-            IdentityPanelButton(body, person.face.Length == 0 ? "Add face" : "Update face", () => OpenIdentityGuide(person.id, true, false));
+-            IdentityPanelButton(body, person.voice.Length == 0 ? "Add voice" : "Update voice", () => OpenIdentityGuide(person.id, false, true));
++            Label(body, "Recordings", 14, Muted);
++            var recordings = PersonActionRow(body, "Recordings", true);
++            IdentityPanelButton(recordings, person.face.Length == 0 ? "Add face" : "Update face", () => OpenIdentityGuide(person.id, true, false));
++            IdentityPanelButton(recordings, person.voice.Length == 0 ? "Add voice" : "Update voice", () => OpenIdentityGuide(person.id, false, true));
++            var people = _settingsDraft.Acoustics.interaction.identities;
++            if (people.Length > 1)
++            {
++                Label(body, "Reorder", 14, Muted);
++                var order = PersonActionRow(body, "Order", true);
++                int index = Array.IndexOf(people, person);
++                IdentityPanelButton(order, "Move earlier", () => MoveDraftPerson(index, index - 1, person.id)).interactable = index > 0;
++                IdentityPanelButton(order, "Move later", () => MoveDraftPerson(index, index + 1, person.id)).interactable = index < people.Length - 1;
++            }
++            Label(body, "Access and data", 14, Muted);
+             IdentityPanelButton(body, "Memory", () => OpenPersonMemory(person));
+             IdentityPanelButton(body, person.allowed ? "Block interaction" : "Allow interaction", () =>
+             {
+                 person.allowed = !person.allowed;
+                 UpdateIdentityPolicy(_settingsDraft.Acoustics.interaction);
++                RefreshPeopleSettings();
+                 OpenPersonPanel(person.id);
+             });
+-            IdentityPanelButton(body, "Delete registration", () => DeleteDraftPerson(person));
++            IdentityPanelButton(body, "Delete registration", () => ConfirmDeleteDraftPerson(person));
+         }
+ 
++        private void ConfirmDeleteDraftPerson(MNNInteractionIdentity person)
++        {
++            var body = OpenIdentityPanel("Delete registration", out var scrim, out var header, out var scrollRoot, 232f, false);
++            var message = LocalizeFormat("Remove {0} from People? Their face and voice registrations will be removed when you save.",
++                PersonDisplayName(person, Array.IndexOf(_settingsDraft.Acoustics.interaction.identities, person) + 1));
++            Label(body, message, 15, Ink, false);
++            var footer = IdentityPanelFooter();
++            IdentityPanelButton(footer, "Cancel", () => OpenPersonPanel(person.id));
++            var remove = IdentityPanelButton(footer, "Delete registration", () => DeleteDraftPerson(person), true);
++            if (_destructiveGlassMaterial != null) remove.targetGraphic.material = _destructiveGlassMaterial;
++            ShowIdentityPanel(scrim, header, scrollRoot, footer);
++        }
++
+         private void DeleteDraftPerson(MNNInteractionIdentity person)
+         {
+             var settings = _settingsDraft.Acoustics.interaction;
+             settings.identities = settings.identities.Where(entry => entry.id != person.id).ToArray();
+             UpdateIdentityPolicy(settings);
+-            ShowSettingsTab(PeopleTab, false);
++            RefreshPeopleSettings();
+         }
+ 
+         private Texture2D ReadIdentityThumbnail(MNNInteractionIdentity person)
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/UI/SiriAIActionIcon.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/UI/SiriAIActionIcon.cs
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/UI/SiriAIActionIcon.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/UI/SiriAIActionIcon.cs
+@@ -3,7 +3,7 @@
+ 
+ namespace MNN.Samples.SiriAI
+ {
+-    public enum SiriAIActionGlyph { Close, Save, ResetChat, Reload, Conversation, Models, Appearance, Audio, Copy, Earlier, Latest, Later, Transcribe, Expand, Stop, Diagnostics, Orb, Background, Sidebar, Plus, Search, Edit, Archive, Trash, ChevronLeft, ChevronRight, Filter, More, Folder, FolderPlus, Pin, Keyboard, System, Performance, Tasks, Pause, Play, Clock, Check, Alert, Eye, People, Memory }
++    public enum SiriAIActionGlyph { Close, Save, ResetChat, Reload, Conversation, Models, Appearance, Audio, Copy, Earlier, Latest, Later, Transcribe, Expand, Stop, Diagnostics, Orb, Background, Sidebar, Plus, Search, Edit, Archive, Trash, ChevronLeft, ChevronRight, Filter, More, Folder, FolderPlus, Pin, Keyboard, System, Performance, Tasks, Pause, Play, Clock, Check, Alert, Eye, People, Memory, Reorder }
+ 
+     /// <summary>Small outlined action symbols, drawn as scalable geometry without font glyph dependencies.</summary>
+     [AddComponentMenu("")]
+@@ -22,6 +22,10 @@
+             _scale = Mathf.Min(rectTransform.rect.width, rectTransform.rect.height) / 24f;
+             switch (_glyph)
+             {
++                case SiriAIActionGlyph.Reorder:
++                    for (int y = -7; y <= 7; y += 7)
++                        for (int x = -4; x <= 4; x += 8) Arc(mesh, 1.4f, 0, 360, x, y);
++                    break;
+                 case SiriAIActionGlyph.People:
+                     Arc(mesh, 3.5f, 0, 360, 0, 4);
+                     Arc(mesh, 8, 15, 165, 0, -9);
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Core/Presentation/SiriAILocalization.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Core/Presentation/SiriAILocalization.cs
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Core/Presentation/SiriAILocalization.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Core/Presentation/SiriAILocalization.cs
+@@ -35,8 +35,17 @@
+             { "Memory cleared", "记忆已清除" },
+             { "Add face", "添加人脸" },
+             { "Add voice", "添加声纹" },
+-            { "People", "人员管理" },
++            { "People", "人员" },
+             { "Manage people", "管理人员" },
++            { "People: {0}", "共 {0} 人" },
++            { "Reorder", "排序" },
++            { "Move earlier", "前移" },
++            { "Move later", "后移" },
++            { "Face not set", "未录入人脸" },
++            { "Voice not set", "未录入声纹" },
++            { "Recordings", "身份录入" },
++            { "Access and data", "权限与数据" },
++            { "Remove {0} from People? Their face and voice registrations will be removed when you save.", "要移除「{0}」吗？保存后将移除该人员的人脸和声纹记录。" },
+             { "Name, preview and manage everyone recorded on this device. Save settings to apply changes.", "管理本机已录入人员的姓名、预览图和交互权限，保存后生效。" },
+             { "No people recorded yet.", "尚未录入人员。" },
+             { "Person name", "人员姓名" },
+diff --git a/Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIFaceAccessGuideTests.cs b/Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIFaceAccessGuideTests.cs
+--- a/Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIFaceAccessGuideTests.cs
++++ b/Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIFaceAccessGuideTests.cs
+@@ -4,6 +4,7 @@
+ using MNN.Unity;
+ using NUnit.Framework;
+ using UnityEngine;
++using UnityEngine.EventSystems;
+ using UnityEngine.UI;
+ 
+ namespace MNN.Samples.SiriAI.Tests
+@@ -58,8 +59,92 @@
+         private RectTransform PersonPanel => SiriAITestAccess.Field<RectTransform>(_view, "_identityGuide");
+         private void ClickEditPerson() => Content.GetComponentsInChildren<Button>().Single(button => button.name == "Edit person").onClick.Invoke();
+         private Button PersonAction(string name) => PersonPanel.GetComponentsInChildren<Button>().Single(button => button.name == name);
++
++        [Test]
++        public void FirstPersonUsesACompactNameDialog()
++        {
++            SiriAITestAccess.Call(_view, "ShowSettingsTab", 16, false);
++            Content.GetComponentsInChildren<Button>().Single(button => button.name == "Add person").onClick.Invoke();
++            var card = (RectTransform)PersonPanel.Find("Registration Card");
++            TestContext.WriteLine("Name dialog height: " + card.rect.height);
++            Assert.That(card.rect.height, Is.InRange(160f, 240f));
++            var name = PersonPanel.GetComponentInChildren<InputField>();
++            name.text = "  ";
++            PersonAction("Add person").onClick.Invoke();
++            Assert.IsEmpty(_view.SettingsDraft.Acoustics.interaction.identities);
++            name.text = "  Lin  ";
++            PersonAction("Add person").onClick.Invoke();
++            Assert.AreEqual("Lin", _view.SettingsDraft.Acoustics.interaction.identities.Single().displayName);
++            Assert.NotNull(PersonAction("Add face"), "Optional recordings are available after naming.");
++        }
++
++        [Test]
++        public void PeopleUseAResponsiveGridAndCanBeMovedWithoutDragging()
++        {
++            var settings = _view.SettingsDraft.Acoustics.interaction;
++            settings.identities = new[] { "Lin", "Chen", "Yu", "Wang" }
++                .Select(name => new MNNInteractionIdentity { id = name, displayName = name }).ToArray();
++            SiriAITestAccess.Call(_view, "ShowSettingsTab", 16, false);
++            var grid = Content.GetComponentInChildren<GridLayoutGroup>();
++            Assert.NotNull(grid, "People should be arranged in a grid.");
++            _view.TickEditorPreview(new Rect(0, 0, 320, 568), 1);
++            Canvas.ForceUpdateCanvases();
++            Assert.AreEqual(2, grid.constraintCount);
++            Assert.That(((RectTransform)grid.transform).rect.width, Is.LessThanOrEqualTo(Content.rect.width - 15));
++            _view.TickEditorPreview(new Rect(0, 0, 1100, 740), 1);
++            Canvas.ForceUpdateCanvases();
++            Assert.Greater(grid.constraintCount, 2);
++            grid.GetComponentsInChildren<Button>().First(button => button.name == "Edit person").onClick.Invoke();
++            Assert.False(PersonAction("Move earlier").interactable);
++            PersonAction("Move later").onClick.Invoke();
++            CollectionAssert.AreEqual(new[] { "Chen", "Lin", "Yu", "Wang" }, settings.identities.Select(person => person.id));
++            StringAssert.Contains("\"id\":\"Chen\",", JsonUtility.ToJson(settings.Snapshot()));
++            Assert.IsEmpty(_root.GetComponent<SiriAIChat>().GetAcousticSettings().interaction.identities);
++        }
++
++        [Test]
++        public void ChineseSettingsTabAndPageUseTheShortPeopleName()
++        {
++            SiriAITestAccess.Field<SiriAIChatViewPreferences>(_view, "_viewPreferences").language = SiriAILanguage.SimplifiedChinese;
++            SiriAITestAccess.Call(_view, "RefreshLocalizedText");
++            var navigation = SiriAITestAccess.Field<RectTransform>(_view, "_settingsNavigation");
++            var tab = navigation.GetComponentsInChildren<Button>().Single(button => button.name == "People");
++            Assert.AreEqual("人员", tab.GetComponentInChildren<Text>(true).text);
++            tab.onClick.Invoke();
++            Assert.AreEqual("人员", Content.Find("People Toolbar").GetComponentInChildren<Text>().text);
++        }
+ 
+         [Test]
++        public void DragPreviewsTheOrderAndOnlyCommitsInsideTheGrid()
++        {
++            var settings = _view.SettingsDraft.Acoustics.interaction;
++            settings.identities = new[] { "A", "B", "C" }.Select(id => new MNNInteractionIdentity { id = id, displayName = id }).ToArray();
++            SiriAITestAccess.Call(_view, "ShowSettingsTab", 16, false);
++            Canvas.ForceUpdateCanvases();
++            var grid = (RectTransform)Content.GetComponentInChildren<GridLayoutGroup>().transform;
++            var first = (RectTransform)grid.GetChild(0);
++            var second = (RectTransform)grid.GetChild(1);
++            var handle = first.Find("Edit person/Reorder person").gameObject;
++            var origin = RectTransformUtility.WorldToScreenPoint(null, first.TransformPoint(first.rect.center));
++            var destination = RectTransformUtility.WorldToScreenPoint(null, second.TransformPoint(second.rect.center));
++            var pointer = new PointerEventData(EventSystem.current) { position = origin };
++            ExecuteEvents.Execute(handle, pointer, ExecuteEvents.beginDragHandler);
++            pointer.position = destination;
++            ExecuteEvents.Execute(handle, pointer, ExecuteEvents.dragHandler);
++            Assert.AreEqual(1, first.GetSiblingIndex());
++            Assert.AreEqual("A", settings.identities[0].id, "A preview must not edit the draft.");
++            pointer.position = new Vector2(-10000, -10000);
++            ExecuteEvents.Execute(handle, pointer, ExecuteEvents.endDragHandler);
++            Assert.AreEqual(0, first.GetSiblingIndex());
++            Assert.AreEqual("A", settings.identities[0].id);
++            pointer.position = origin;
++            ExecuteEvents.Execute(handle, pointer, ExecuteEvents.beginDragHandler);
++            pointer.position = destination;
++            ExecuteEvents.Execute(handle, pointer, ExecuteEvents.endDragHandler);
++            CollectionAssert.AreEqual(new[] { "B", "A", "C" }, settings.identities.Select(person => person.id));
++        }
++
++        [Test]
+         public void RegisteredPeopleHaveTheirOwnPageWithNamesAndPersistedPreviews()
+         {
+             var person = JsonUtility.FromJson<MNNInteractionIdentity>("{\"id\":\"person-1\",\"displayName\":\"小林\",\"facePreviewPng\":\"\"}");
+@@ -95,7 +180,12 @@
+             var preview = Content.GetComponentsInChildren<RawImage>().Single(image => image.name == "Person preview");
+             Assert.AreEqual(4, preview.texture.width);
+             ClickEditPerson();
++            PersonAction("Delete registration").onClick.Invoke();
++            Assert.AreEqual(person.id, _view.SettingsDraft.Acoustics.interaction.identities.Single().id);
++            PersonAction("Cancel").onClick.Invoke();
++            Assert.AreEqual(person.id, _view.SettingsDraft.Acoustics.interaction.identities.Single().id);
+             PersonAction("Delete registration").onClick.Invoke();
++            PersonAction("Delete registration").onClick.Invoke();
+             Assert.IsEmpty(_view.SettingsDraft.Acoustics.interaction.identities);
+         }
+ 
+@@ -134,7 +224,11 @@
+             portrait.SetPixels(colors); portrait.Apply();
+             var person = JsonUtility.FromJson<MNNInteractionIdentity>("{\"id\":\"person\",\"displayName\":\"小林\",\"facePreviewPng\":\"" + Convert.ToBase64String(portrait.EncodeToPNG()) + "\"}");
+             person.face = Enumerable.Range(0, 512).Select(i => i == 0 ? 1f : 0f).ToArray();
+-            _view.SettingsDraft.Acoustics.interaction.identities = new[] { person };
++            _view.SettingsDraft.Acoustics.interaction.identities = new[] { person,
++                new MNNInteractionIdentity { id = "zhou", displayName = "周晨" },
++                new MNNInteractionIdentity { id = "wang", displayName = "王一", allowed = false },
++                new MNNInteractionIdentity { id = "wu", displayName = "吴越" },
++                new MNNInteractionIdentity { id = "zhao", displayName = "赵晓" } };
+             UnityEngine.Object.DestroyImmediate(portrait);
+             SiriAITestAccess.Field<SiriAIChatViewPreferences>(_view, "_viewPreferences").language = SiriAILanguage.SimplifiedChinese;
+             SiriAITestAccess.Call(_view, "RefreshLocalizedText");
+@@ -154,6 +248,10 @@
+                 pixels.ReadPixels(new Rect(0, 0, width, height), 0, 0); pixels.Apply();
+                 Directory.CreateDirectory(output); File.WriteAllBytes(Path.Combine(output, "people-" + width + "x" + height + ".png"), pixels.EncodeToPNG());
+                 Assert.Greater(pixels.GetPixels32().Count(pixel => pixel.g > 80), 1000);
++                Content.GetComponentsInChildren<Button>().Single(button => button.name == "Add person").onClick.Invoke();
++                Canvas.ForceUpdateCanvases(); FollowRenderedControls(canvas); camera.Render(); RenderTexture.active = target;
++                pixels.ReadPixels(new Rect(0, 0, width, height), 0, 0); pixels.Apply();
++                File.WriteAllBytes(Path.Combine(output, "add-person-" + width + "x" + height + ".png"), pixels.EncodeToPNG());
+             }
+             finally
+             {
+diff --git a/Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIMemoryPageTests.cs b/Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIMemoryPageTests.cs
+--- a/Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIMemoryPageTests.cs
++++ b/Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIMemoryPageTests.cs
+@@ -54,10 +54,10 @@
+         [Test] public void PeopleCanBeCreatedRenamedAndOpenedInTheirOwnMemoryPageWithoutRecording()
+         {
+             SiriAITestAccess.Call(_view, "ShowSettingsTab", 16, false);
+-            var add = Content.Find("Add person");
++            var add = Content.GetComponentsInChildren<Button>().SingleOrDefault(button => button.name == "Add person");
+             TestContext.WriteLine("people add=" + (add != null) + "; global memory=" + (Content.Find("Memory") != null));
+             Assert.NotNull(add);
+-            add.GetComponent<Button>().onClick.Invoke();
++            add.onClick.Invoke();
+             var dialog = SiriAITestAccess.Field<RectTransform>(_view, "_identityGuide");
+             var name = dialog.GetComponentInChildren<InputField>();
+             Assert.IsEmpty(name.text);
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/UI/SiriAIPeopleGrid.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/UI/SiriAIPeopleGrid.cs
+new file mode 100644
+--- /dev/null
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/UI/SiriAIPeopleGrid.cs
+@@ -0,0 +1,117 @@
++using System;
++using UnityEngine;
++using UnityEngine.EventSystems;
++using UnityEngine.UI;
++
++namespace MNN.Samples.SiriAI
++{
++    internal sealed class SiriAIPeopleGrid : GridLayoutGroup
++    {
++        private RectTransform _dragged;
++        private PointerEventData _pointer;
++        private ScrollRect _scroll;
++        private Action<int, int> _reorder;
++        private int _source;
++
++        public override void CalculateLayoutInputHorizontal()
++        {
++            base.CalculateLayoutInputHorizontal();
++            // Cell widths are derived from the viewport, never the other way round.
++            SetLayoutInputForAxis(0, 0, -1, 0);
++        }
++
++        public override void SetLayoutHorizontal()
++        {
++            const float minimumWidth = 124f;
++            float width = Mathf.Max(0, rectTransform.rect.width);
++            constraint = Constraint.FixedColumnCount;
++            constraintCount = Mathf.Clamp(Mathf.FloorToInt((width + spacing.x) / (minimumWidth + spacing.x)), 1, 4);
++            cellSize = new Vector2((width - (constraintCount - 1) * spacing.x) / constraintCount, 156f);
++            base.SetLayoutHorizontal();
++        }
++
++        internal void AddHandle(RectTransform card, GameObject handle, ScrollRect scroll, Action<int, int> reorder)
++        {
++            _scroll = scroll;
++            _reorder = reorder;
++            var events = handle.AddComponent<EventTrigger>();
++            AddPointerEvent(events, EventTriggerType.BeginDrag, pointer => BeginReorder(card, pointer));
++            AddPointerEvent(events, EventTriggerType.Drag, PreviewReorder);
++            AddPointerEvent(events, EventTriggerType.EndDrag, EndReorder);
++            AddPointerEvent(events, EventTriggerType.Scroll, scroll.OnScroll);
++        }
++
++        private static void AddPointerEvent(EventTrigger trigger, EventTriggerType type, Action<PointerEventData> handler)
++        {
++            var entry = new EventTrigger.Entry { eventID = type };
++            entry.callback.AddListener(data => handler((PointerEventData)data));
++            trigger.triggers.Add(entry);
++        }
++
++        private void BeginReorder(RectTransform card, PointerEventData pointer)
++        {
++            if (_dragged != null || pointer.button != PointerEventData.InputButton.Left) return;
++            _dragged = card;
++            _pointer = pointer;
++            _source = card.GetSiblingIndex();
++            card.GetComponent<CanvasGroup>().alpha = .55f;
++            _scroll.StopMovement();
++        }
++
++        private void PreviewReorder(PointerEventData pointer)
++        {
++            if (_pointer != pointer || _dragged == null) return;
++            int index = DropIndex(pointer);
++            if (index >= 0 && index != _dragged.GetSiblingIndex()) _dragged.SetSiblingIndex(index);
++        }
++
++        private int DropIndex(PointerEventData pointer)
++        {
++            if (!RectTransformUtility.RectangleContainsScreenPoint(_scroll.viewport, pointer.position, pointer.pressEventCamera)) return -1;
++            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rectTransform, pointer.position, pointer.pressEventCamera, out var point) ||
++                !rectTransform.rect.Contains(point)) return -1;
++            float x = point.x - rectTransform.rect.xMin, y = rectTransform.rect.yMax - point.y;
++            int column = Mathf.Min(constraintCount - 1, (int)((x + spacing.x / 2) / (cellSize.x + spacing.x)));
++            int row = (int)((y + spacing.y / 2) / (cellSize.y + spacing.y));
++            return Mathf.Min(transform.childCount - 1, row * constraintCount + column);
++        }
++
++        private void EndReorder(PointerEventData pointer)
++        {
++            if (_pointer != pointer || _dragged == null) return;
++            int destination = DropIndex(pointer);
++            ResetDrag();
++            if (destination >= 0 && destination != _source) _reorder(_source, destination);
++        }
++
++        private void ResetDrag()
++        {
++            if (_dragged == null) return;
++            _dragged.SetSiblingIndex(_source);
++            _dragged.GetComponent<CanvasGroup>().alpha = 1f;
++            _dragged = null;
++            _pointer = null;
++        }
++
++        private void Update()
++        {
++            if (_pointer == null) return;
++            var viewport = _scroll.viewport;
++            float range = _scroll.content.rect.height - viewport.rect.height;
++            if (range <= 0 || !RectTransformUtility.ScreenPointToLocalPointInRectangle(viewport, _pointer.position, _pointer.pressEventCamera, out var point) ||
++                point.x < viewport.rect.xMin || point.x > viewport.rect.xMax) return;
++            const float edge = 32f;
++            float direction = Mathf.Clamp01(1f - (viewport.rect.yMax - point.y) / edge) -
++                Mathf.Clamp01(1f - (point.y - viewport.rect.yMin) / edge);
++            if (direction == 0) return;
++            _scroll.verticalNormalizedPosition = Mathf.Clamp01(_scroll.verticalNormalizedPosition + direction * 320f * Time.unscaledDeltaTime / range);
++            PreviewReorder(_pointer);
++        }
++
++        protected override void OnDisable()
++        {
++            ResetDrag();
++            base.OnDisable();
++        }
++    }
++}
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/UI/SiriAIPeopleGrid.cs.meta b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/UI/SiriAIPeopleGrid.cs.meta
+new file mode 100644
+--- /dev/null
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/UI/SiriAIPeopleGrid.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: cc7c3ddc42fa4b1ba3d56263eec86718
