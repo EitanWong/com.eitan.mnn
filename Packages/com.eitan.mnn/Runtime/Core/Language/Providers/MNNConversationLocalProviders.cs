@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 namespace MNN.Unity
@@ -72,7 +73,16 @@ namespace MNN.Unity
         {
             lastAudio = null;
             var messages = new List<MNNChatMessage>(history.Count);
-            for (int i = 0; i < history.Count; ++i)
+            int i = 0;
+            // MNN accepts only one system message. Fold the leading instructions and recall together.
+            if (history.Count > 1 && history[0].Role == MNNChatRole.System && history[1].Role == MNNChatRole.System)
+            {
+                var instructions = new StringBuilder(history[0].Text);
+                for (i = 1; i < history.Count && history[i].Role == MNNChatRole.System; ++i)
+                    instructions.Append("\n\n").Append(history[i].Text);
+                messages.Add(new MNNChatMessage(MNNChatRole.System, instructions.ToString()));
+            }
+            for (; i < history.Count; ++i)
             {
                 var item = history[i];
                 string content = item.Text ?? "请听取这条语音并简短回答。";

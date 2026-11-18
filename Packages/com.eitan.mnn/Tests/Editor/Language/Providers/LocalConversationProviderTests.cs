@@ -93,6 +93,21 @@ namespace MNN.Unity.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => MNNConversationLocalProviders.Create((MNNConversationModelAdapter)1000, "model"));
         }
         [Test]
+        public void LocalPromptCombinesInstructionsAndRecallInOneSystemMessage()
+        {
+            var history = new[]
+            {
+                new MNNOpenAIMessage(MNNChatRole.System, "Keep replies short."),
+                new MNNOpenAIMessage(MNNChatRole.System, "Recalled context: The user likes oolong."),
+                new MNNOpenAIMessage(MNNChatRole.User, "What tea do I like?")
+            };
+            var messages = MNNConversationLocalProviders.ConversationMessages(history, null, out string lastAudio);
+            Assert.That(messages.ConvertAll(message => message.Role), Is.EqualTo(new[] { MNNChatRole.System, MNNChatRole.User }));
+            Assert.That(messages[0].Content, Is.EqualTo("Keep replies short.\n\nRecalled context: The user likes oolong."));
+            Assert.That(messages[1].Content, Is.EqualTo("What tea do I like?"));
+            Assert.That(lastAudio, Is.Null);
+        }
+        [Test]
         public void MultimodalHistoryRetainsEveryAudioTurnAndSeparatesTheCurrentInput()
         {
             var oldAudio = new float[] { .1f }; var currentAudio = new float[] { .2f };
