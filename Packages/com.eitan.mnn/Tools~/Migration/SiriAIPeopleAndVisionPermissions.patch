@@ -1,0 +1,809 @@
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Camera.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Camera.cs
+index e493abe..a78fec6 100644
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Camera.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Camera.cs
+@@ -1,4 +1,5 @@
+ using System;
++using System.Threading;
+ using MNN.Unity;
+ using UnityEngine;
+ using UnityEngine.UI;
+@@ -8,10 +9,57 @@ namespace MNN.Samples.SiriAI
+     public sealed partial class SiriAIChatView
+     {
+         private Text _cameraSettingsStatus;
++        private Button _cameraPermissionButton;
++        private bool _cameraPermissionPending;
+         private RawImage _cameraSettingsPreview;
+         private AspectRatioFitter _cameraSettingsAspect;
+         private Func<WebCamDevice[]> _cameraDevices = () => WebCamTexture.devices;
+ 
++        private void BuildCameraPermissionSettings()
++        {
++            _cameraSettingsStatus = Label(_settingsContent, "", 16, Muted);
++            _cameraSettingsStatus.name = "Camera Status";
++            _cameraSettingsStatus.gameObject.AddComponent<LayoutElement>().minHeight = 64;
++            _cameraPermissionButton = SettingsButton(_settingsContent, "Request camera access", GlassInset, Ink, 17);
++            FixedHeight(_cameraPermissionButton.gameObject, 44);
++            _cameraPermissionButton.onClick.AddListener(RequestVisionCameraAccess);
++#if UNITY_STANDALONE_OSX || UNITY_EDITOR_OSX
++            var settings = SettingsButton(_settingsContent, "Open macOS camera settings", GlassInset, Ink, 17);
++            FixedHeight(settings.gameObject, 44);
++            settings.interactable = !_editorPreview;
++            settings.onClick.AddListener(() =>
++            {
++                if (!_editorPreview) Application.OpenURL("x-apple.systempreferences:com.apple.preference.security?Privacy_Camera");
++            });
++#endif
++            TickCameraSettings();
++        }
++
++        private async void RequestVisionCameraAccess()
++        {
++            if (_editorPreview || _cameraPermissionPending) return;
++            _cameraPermissionPending = true;
++            TickCameraSettings();
++            try
++            {
++                if (await SiriAICameraAccess.RequestAsync(CancellationToken.None))
++                {
++                    if (this != null && _chat != null && _chat.VisualCamera == null) _chat.RetryVisualCamera();
++                }
++                else if (this != null && IsSettingsOpen && _settingsTab == VisionTab)
++                    SetSettingsNotice("Camera access was not granted. Enable it in system settings, then retry.");
++            }
++            catch (Exception error)
++            {
++                if (this != null && IsSettingsOpen && _settingsTab == VisionTab) SetSettingsNotice(error.Message, true);
++            }
++            finally
++            {
++                _cameraPermissionPending = false;
++                if (this != null) TickCameraSettings();
++            }
++        }
++
+         private void BuildCameraSettings(MNNInteractionSettings interaction)
+         {
+             var camera = interaction.camera ?? (interaction.camera = new MNNCameraSettings());
+@@ -51,9 +99,6 @@ namespace MNN.Samples.SiriAI
+             }
+             new SettingsForm(this).Number("Camera startup timeout (s)", "Keep the loading interface visible while waiting for camera frames.",
+                 () => camera.startupTimeoutSeconds, value => camera.startupTimeoutSeconds = value, 1, 120);
+-            _cameraSettingsStatus = Label(_settingsContent, "", 16, Muted);
+-            _cameraSettingsStatus.name = "Camera Status";
+-            _cameraSettingsStatus.gameObject.AddComponent<LayoutElement>().minHeight = 64;
+             var retry = SettingsButton(_settingsContent, "Retry camera", GlassInset, Ink, 17);
+             FixedHeight(retry.gameObject, 44); retry.onClick.AddListener(() => { if (!_editorPreview) _chat?.RetryVisualCamera(); });
+             TickCameraSettings();
+@@ -64,8 +109,11 @@ namespace MNN.Samples.SiriAI
+             TickIdentityGuide();
+             TickMemorySettings();
+             if (!IsSettingsOpen || _settingsTab != VisionTab || _cameraSettingsStatus == null) return;
+-            string permission = SiriAICameraAccess.HasSystemAccess ? "Camera permission granted" : "Camera permission required";
+-            _cameraSettingsStatus.text = Localize(permission) + "\n" + (_editorPreview ? Localize("Preview only. Camera is not started.") : Localize(_chat?.VisualCameraStatus ?? "Camera unavailable"));
++            bool granted = !_editorPreview && SiriAICameraAccess.HasSystemAccess;
++            _cameraPermissionButton.interactable = !_editorPreview && !_cameraPermissionPending && !granted;
++            string permission = _cameraPermissionPending ? "Waiting for camera permission…" : granted ? "Camera permission granted" : "Camera permission required";
++            _cameraSettingsStatus.text = _editorPreview ? Localize("Preview only. Camera is not started.") :
++                Localize(permission) + "\n" + Localize(_chat?.VisualCameraStatus ?? "Camera unavailable");
+             if (_cameraSettingsPreview == null) return;
+             var camera = _chat?.VisualCamera;
+             bool ready = !_editorPreview && camera != null && camera.isPlaying && camera.width > 16;
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Identities.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Identities.cs
+index 76e5c6f..406416b 100644
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Identities.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Identities.cs
+@@ -49,9 +49,6 @@ namespace MNN.Samples.SiriAI
+             var manage = SettingsButton(_settingsContent, "Manage people", GlassInset, Ink);
+             FixedHeight(manage.gameObject, 44);
+             manage.onClick.AddListener(() => ShowSettingsTab(PeopleTab));
+-            var add = SettingsButton(_settingsContent, "Add person", GlassInset, Ink);
+-            add.name = "Add voice"; FixedHeight(add.gameObject, 44);
+-            add.onClick.AddListener(() => OpenIdentityGuide(null, false, true));
+         }
+ 
+         private static bool HasBlockedFaces(MNNInteractionSettings settings) =>
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.IdentityGuide.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.IdentityGuide.cs
+index 9407937..6ec5065 100644
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.IdentityGuide.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.IdentityGuide.cs
+@@ -1,5 +1,4 @@
+ using System;
+-using System.Collections.Generic;
+ using System.Threading;
+ using System.Threading.Tasks;
+ using MNN.Unity;
+@@ -16,7 +15,6 @@ namespace MNN.Samples.SiriAI
+         private RawImage _identityPreview;
+         private AspectRatioFitter _identityAspect;
+         private LayoutElement _identityCameraLayout;
+-        private InputField _identityName;
+         private Text _identityStep, _identityInstructions, _identityCameraHint;
+         private Button _identityRecord, _identityRetake;
+         private SiriAIProgressIndicator _identityProgress;
+@@ -29,29 +27,50 @@ namespace MNN.Samples.SiriAI
+ 
+         private void OpenIdentityGuide(string id, bool face, bool voice)
+         {
+-            if (!ReadSettingsFields()) return;
+-            CloseIdentityGuide();
++            if (FindDraftPerson(id) == null || !ReadSettingsFields()) return;
++            var body = OpenIdentityPanel(face ? "Record a face" : "Record a voice", out var scrim, out var header, out var scrollRoot);
+             _identityUpdating = id; _identityFace = face; _identityVoice = voice;
++            _identityInstructions = Label(body, "", 17, Ink); _identityInstructions.gameObject.AddComponent<LayoutElement>().minHeight = 64;
++            if (face) BuildIdentityGuideCamera(body);
++            var activity = Label(body, "", 15, Muted);
++            _identityProgress = SiriAIUIFactory.CreateProgressIndicator(body, null, "Identity Capture Progress", GlassInset, Ink, 4, activity);
++            _identityProgress.gameObject.SetActive(false); activity.gameObject.SetActive(false);
++            _identityRetake = SettingsButton(body, "Retake", GlassInset, Ink); FixedHeight(_identityRetake.gameObject, 44);
++            _identityRetake.onClick.AddListener(ResetIdentityGuide); _identityRetake.gameObject.SetActive(false);
++            var privacy = Label(body, "Identity features and a face thumbnail stay on this device. Raw recordings are not saved or sent to AI.", 14, Muted);
++            privacy.gameObject.AddComponent<LayoutElement>().minHeight = 50;
++            var footer = IdentityPanelFooter();
++            _identityRecord = IdentityPanelButton(footer, face ? "Capture face" : "Record voice", HandleIdentityRecord, true);
++            _identityRecord.name = "Record";
++            var cancel = IdentityPanelButton(footer, "Cancel", () => OpenPersonPanel(id));
++            ResetIdentityGuide();
++            ShowIdentityPanel(scrim, header, scrollRoot, footer);
++            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(cancel.gameObject);
++        }
++
++        private RectTransform OpenIdentityPanel(string heading, out Image scrim, out RectTransform header, out RectTransform scrollRoot)
++        {
++            CloseIdentityGuide();
+             _identityGuide = RectObject("Identity Registration Guide", _settingsRoot);
+             Stretch(_identityGuide); _identityGuide.SetAsLastSibling();
+-            var scrim = _identityGuide.gameObject.AddComponent<Image>(); scrim.color = new Color(0, 0, 0, .6f);
++            scrim = _identityGuide.gameObject.AddComponent<Image>(); scrim.color = new Color(0, 0, 0, .6f);
+             _identityCard = RectObject("Registration Card", _identityGuide);
+             _identityGuideBounds = default;
+             _identityCard.anchorMin = _identityCard.anchorMax = _identityCard.pivot = Vector2.zero;
+             var surface = _identityCard.gameObject.AddComponent<SiriAIRoundedRect>(); surface.Radius = SettingsSheetRadius;
+             SetAppearanceColor(surface, new Color(.06f, .08f, .12f, 1));
+             _identityCard.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+-            var header = RectObject("Guide Header", _identityCard);
++            header = RectObject("Guide Header", _identityCard);
+             header.anchorMin = new Vector2(0, 1); header.anchorMax = Vector2.one;
+             header.offsetMin = new Vector2(20, -86); header.offsetMax = new Vector2(-20, -16);
+-            var title = Label(header, face ? "Record a face" : "Record a voice", 24, Ink);
++            var title = Label(header, heading, 24, Ink);
+             title.fontStyle = FontStyle.Bold;
+             title.rectTransform.anchorMin = new Vector2(0, 1); title.rectTransform.anchorMax = Vector2.one;
+             title.rectTransform.offsetMin = new Vector2(0, -34); title.rectTransform.offsetMax = Vector2.zero;
+-            _identityStep = Label(header, "1 · Prepare", 16, Muted);
++            _identityStep = Label(header, "", 16, Muted);
+             _identityStep.rectTransform.anchorMin = Vector2.zero; _identityStep.rectTransform.anchorMax = new Vector2(1, 0);
+             _identityStep.rectTransform.offsetMin = Vector2.zero; _identityStep.rectTransform.offsetMax = new Vector2(0, 28);
+-            var scrollRoot = RectObject("Guide Scroll", _identityCard);
++            scrollRoot = RectObject("Guide Scroll", _identityCard);
+             Stretch(scrollRoot); scrollRoot.offsetMin = new Vector2(20, 86); scrollRoot.offsetMax = new Vector2(-20, -98);
+             scrollRoot.gameObject.AddComponent<Image>().color = new Color(1, 1, 1, .001f);
+             var scroll = scrollRoot.gameObject.AddComponent<ScrollRect>();
+@@ -63,37 +82,34 @@ namespace MNN.Samples.SiriAI
+             layout.spacing = 14; layout.childControlWidth = layout.childControlHeight = true; layout.childForceExpandHeight = false;
+             body.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+             scroll.viewport = viewport; scroll.content = body;
+-            _identityName = ConversationInput(body, "Person name");
+-            _identityName.characterLimit = 64; FixedHeight(_identityName.gameObject, 48);
+-            var enrolled = Array.Find(_settingsDraft.Acoustics.interaction.identities, person => person.id == id);
+-            _identityName.text = enrolled?.displayName ?? NextPersonName();
+-            _identityInstructions = Label(body, "", 17, Ink); _identityInstructions.gameObject.AddComponent<LayoutElement>().minHeight = 64;
+-            if (face) BuildIdentityGuideCamera(body);
+-            var activity = Label(body, "", 15, Muted);
+-            _identityProgress = SiriAIUIFactory.CreateProgressIndicator(body, null, "Identity Capture Progress", GlassInset, Ink, 4, activity);
+-            _identityProgress.gameObject.SetActive(false); activity.gameObject.SetActive(false);
+-            _identityRetake = SettingsButton(body, "Retake", GlassInset, Ink); FixedHeight(_identityRetake.gameObject, 44);
+-            _identityRetake.onClick.AddListener(ResetIdentityGuide); _identityRetake.gameObject.SetActive(false);
+-            var privacy = Label(body, "Identity features and a face thumbnail stay on this device. Raw recordings are not saved or sent to AI.", 14, Muted);
+-            privacy.gameObject.AddComponent<LayoutElement>().minHeight = 50;
++            return body;
++        }
++
++        private RectTransform IdentityPanelFooter()
++        {
+             var footer = RectObject("Guide Actions", _identityCard);
+             footer.anchorMin = Vector2.zero; footer.anchorMax = new Vector2(1, 0);
+             footer.offsetMin = new Vector2(20, 20); footer.offsetMax = new Vector2(-20, 70);
+             var actions = footer.gameObject.AddComponent<HorizontalLayoutGroup>(); actions.spacing = 10;
+             actions.childControlWidth = actions.childControlHeight = true; actions.childForceExpandWidth = true;
+-            _identityRecord = SettingsButton(footer, face ? "Capture face" : "Record voice", GlassInset, Ink);
+-            _identityRecord.targetGraphic.material = null;
+-            SetAppearanceColor(_identityRecord.targetGraphic, new Color(.1f, .24f, .28f, 1));
+-            _identityRecord.name = "Record"; _identityRecord.gameObject.AddComponent<LayoutElement>().flexibleWidth = 2;
+-            _identityRecord.onClick.AddListener(HandleIdentityRecord);
+-            var cancel = SettingsButton(footer, "Cancel", GlassInset, Ink); cancel.name = "Cancel";
+-            cancel.targetGraphic.material = null;
+-            SetAppearanceColor(cancel.targetGraphic, new Color(.1f, .13f, .19f, 1));
+-            cancel.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1; cancel.onClick.AddListener(CloseIdentityGuide);
+-            ResetIdentityGuide(); LayoutIdentityGuide(); Canvas.ForceUpdateCanvases();
++            return footer;
++        }
++
++        private Button IdentityPanelButton(RectTransform parent, string title, Action action, bool primary = false)
++        {
++            var button = SettingsButton(parent, title, GlassInset, Ink);
++            FixedHeight(button.gameObject, 44);
++            button.targetGraphic.material = null;
++            SetAppearanceColor(button.targetGraphic, primary ? new Color(.1f, .24f, .28f, 1) : new Color(.1f, .13f, .19f, 1));
++            button.onClick.AddListener(() => action());
++            return button;
++        }
++
++        private void ShowIdentityPanel(Image scrim, RectTransform header, RectTransform scrollRoot, RectTransform footer)
++        {
++            LayoutIdentityGuide(); Canvas.ForceUpdateCanvases();
+             _identityTransition = _identityCard.gameObject.AddComponent<SiriAISurfaceTransition>();
+             _identityTransition.Configure(null, () => SettingsMotion, SettingsSheetRadius, scrim, true, header, scrollRoot, footer);
+-            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(cancel.gameObject);
+         }
+ 
+         private void BuildIdentityGuideCamera(RectTransform body)
+@@ -140,7 +156,7 @@ namespace MNN.Samples.SiriAI
+ 
+         private void TickIdentityGuide()
+         {
+-            if (_identityGuide == null) return;
++            if (_identityGuide == null || _identityRecord == null) return;
+             LayoutIdentityGuide();
+             if (_identityCapturedFrame != null)
+             { UpdateIdentityGuidePreview(_identityCapturedFrame, 0, true); return; }
+@@ -167,7 +183,6 @@ namespace MNN.Samples.SiriAI
+ 
+         private void ResetIdentityGuide()
+         {
+-            _identityName.gameObject.SetActive(false);
+             if (_identityCapturedFrame != null) Release(_identityCapturedFrame);
+             _identityCapturedFrame = null; _identityResult = null;
+             _identityStep.text = Localize("1 · Prepare");
+@@ -238,7 +253,6 @@ namespace MNN.Samples.SiriAI
+         private void ReviewIdentityRecording(MNNInteractionIdentity captured)
+         {
+             _identityResult = captured;
+-            _identityName.gameObject.SetActive(true);
+             _identityStep.text = Localize("3 · Review");
+             _identityInstructions.text = Localize("Recording ready. Use recording adds it to your draft. Save settings afterward to apply access rules.");
+             _identityRecord.GetComponentInChildren<Text>().text = Localize("Use recording");
+@@ -247,36 +261,17 @@ namespace MNN.Samples.SiriAI
+ 
+         private void ApplyIdentityRecording()
+         {
+-            string name = _identityName.text.Trim();
+-            if (name.Length == 0 || name.Length > 64)
+-            { _identityInstructions.text = Localize("Enter a name of 1 to 64 characters."); return; }
++            var person = FindDraftPerson(_identityUpdating);
++            if (person == null || _identityResult == null) return;
+             var settings = _settingsDraft.Acoustics.interaction;
+-            var people = new List<MNNInteractionIdentity>(settings.identities);
+-            var previous = people.Find(person => person.id == _identityUpdating);
+             if (_identityFace && _identityCapturedFrame != null)
+                 _identityResult.facePreviewPng = Convert.ToBase64String(_identityCapturedFrame.EncodeToPNG());
+-            if (previous == null)
+-            {
+-                _identityResult.displayName = name;
+-                people.Add(_identityResult);
+-            }
+-            else
+-            {
+-                previous.displayName = name;
+-                if (_identityFace) { previous.face = _identityResult.face; previous.faceModel = _identityResult.faceModel; previous.facePreviewPng = _identityResult.facePreviewPng; }
+-                if (_identityVoice) { previous.voice = _identityResult.voice; previous.voiceModel = _identityResult.voiceModel; }
+-            }
+-            settings.identities = people.ToArray(); UpdateIdentityPolicy(settings);
++            if (_identityFace) { person.face = _identityResult.face; person.faceModel = _identityResult.faceModel; person.facePreviewPng = _identityResult.facePreviewPng; }
++            if (_identityVoice) { person.voice = _identityResult.voice; person.voiceModel = _identityResult.voiceModel; }
++            UpdateIdentityPolicy(settings);
+             CloseIdentityGuide(); ShowSettingsTab(PeopleTab, false);
+             SetSettingsNotice("Registration complete. Save to apply.");
+-        }
+-
+-        private string NextPersonName()
+-        {
+-            var people = _settingsDraft.Acoustics.interaction.identities;
+-            int number = 1;
+-            while (Array.Exists(people, person => person.displayName == LocalizeFormat("Person {0}", number))) ++number;
+-            return LocalizeFormat("Person {0}", number);
++            OpenPersonPanel(person.id);
+         }
+ 
+         private void CloseIdentityGuide()
+@@ -285,7 +280,7 @@ namespace MNN.Samples.SiriAI
+             var guide = _identityGuide; var transition = _identityTransition;
+             _identityGuide = _identityCard = _identitySurface = null; _identityTransition = null;
+             _identityCameraLayout = null;
+-            _identityPreview = null; _identityResult = null; _identityName = null;
++            _identityPreview = null; _identityResult = null; _identityRecord = null;
+             if (_identityCapturedFrame != null) Release(_identityCapturedFrame);
+             _identityCapturedFrame = null;
+             if (guide == null) return;
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.IdentityManager.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.IdentityManager.cs
+index 8b201cf..cf507ac 100644
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.IdentityManager.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.IdentityManager.cs
+@@ -18,20 +18,15 @@ namespace MNN.Samples.SiriAI
+             if (settings == null) return;
+             settings.identities = settings.identities ?? Array.Empty<MNNInteractionIdentity>();
+             AddSettingsTitle("People", "Name, preview and manage everyone recorded on this device. Save settings to apply changes.");
+-            var memory = SettingsButton(_settingsContent, "Memory", GlassInset, Ink);
+-            FixedHeight(memory.gameObject, 44); memory.onClick.AddListener(() => ShowSettingsTab(MemoryTab));
+-            var addFace = SettingsButton(_settingsContent, "Add face", GlassInset, Ink);
+-            FixedHeight(addFace.gameObject, 44);
+-            addFace.onClick.AddListener(() => OpenIdentityGuide(null, true, false));
+-            var addVoice = SettingsButton(_settingsContent, "Add voice", GlassInset, Ink);
+-            FixedHeight(addVoice.gameObject, 44);
+-            addVoice.onClick.AddListener(() => OpenIdentityGuide(null, false, true));
++            var add = SettingsButton(_settingsContent, "Add person", GlassInset, Ink);
++            FixedHeight(add.gameObject, 44);
++            add.onClick.AddListener(() => OpenPersonPanel(null));
+             if (settings.identities.Length == 0) SettingsDescription("No people recorded yet.");
+             for (int i = 0; i < settings.identities.Length; ++i)
+-                BuildPersonSettings(settings, settings.identities[i], i + 1);
++                BuildPersonSettings(settings.identities[i], i + 1);
+         }
+ 
+-        private void BuildPersonSettings(MNNInteractionSettings settings, MNNInteractionIdentity person, int number)
++        private void BuildPersonSettings(MNNInteractionIdentity person, int number)
+         {
+             var row = AddSettingsField(string.IsNullOrWhiteSpace(person.displayName) ? LocalizeFormat("Person {0}", number) : person.displayName,
+                 Localize(person.face.Length > 0 ? "Face recorded" : "No face recording") + " · " +
+@@ -44,31 +39,75 @@ namespace MNN.Samples.SiriAI
+             var aspect = portrait.gameObject.AddComponent<AspectRatioFitter>();
+             aspect.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+             aspect.aspectRatio = (float)portrait.texture.width / portrait.texture.height;
+-            AddTextField("Person name", "Up to 64 characters.",
+-                () => string.IsNullOrWhiteSpace(person.displayName) ? LocalizeFormat("Person {0}", number) : person.displayName,
+-                name =>
+-                {
+-                    name = name.Trim();
+-                    if (name.Length == 0 || name.Length > 64) throw new ArgumentException(Localize("Enter a name of 1 to 64 characters."));
+-                    person.displayName = name;
+-                }).characterLimit = 64;
+-            AddBoolField("Allow interaction", null, () => person.allowed, allowed => UpdateAudioSettings(() =>
+-            { person.allowed = allowed; UpdateIdentityPolicy(settings); }));
+-            if (_chat != null)
++            var edit = SettingsButton(row, "Edit person", GlassInset, Ink);
++            FixedHeight(edit.gameObject, 44);
++            edit.onClick.AddListener(() => OpenPersonPanel(person.id));
++        }
++
++        private MNNInteractionIdentity FindDraftPerson(string id) => string.IsNullOrEmpty(id) ? null :
++            Array.Find(_settingsDraft?.Acoustics?.interaction?.identities ?? Array.Empty<MNNInteractionIdentity>(), person => person.id == id);
++
++        private void OpenPersonPanel(string id)
++        {
++            if (!ReadSettingsFields()) return;
++            var person = FindDraftPerson(id);
++            if (id != null && person == null) return;
++            var body = OpenIdentityPanel(person == null ? "Add person" : "Edit person", out var scrim, out var header, out var scrollRoot);
++            var name = ConversationInput(body, "Person name");
++            name.characterLimit = 64;
++            name.SetTextWithoutNotify(person?.displayName ?? "");
++            FixedHeight(name.gameObject, 48);
++            var validation = Label(body, "", 15, Muted);
++            validation.gameObject.SetActive(false);
++            var footer = IdentityPanelFooter();
++            IdentityPanelButton(footer, person == null ? "Add person" : "Apply name",
++                () => SaveDraftPerson(person, name.text, validation), true);
++            IdentityPanelButton(footer, person == null ? "Cancel" : "Close", CloseIdentityGuide);
++            if (person != null) BuildPersonActions(body, person);
++            ShowIdentityPanel(scrim, header, scrollRoot, footer);
++        }
++
++        private void SaveDraftPerson(MNNInteractionIdentity person, string input, Text validation)
++        {
++            string name = input.Trim();
++            if (name.Length == 0 || name.Length > 64)
+             {
+-                AddTextField("Personal portrait", "The AI's cumulative understanding of this person.",
+-                    () => _chat.Memory.PersonMemory(person.id), _ => { }, multiline: true, readOnly: true);
++                validation.text = Localize("Enter a name of 1 to 64 characters.");
++                FixedHeight(validation.gameObject, 44);
++                validation.gameObject.SetActive(true);
++                return;
+             }
+-            var face = SettingsButton(_settingsContent, "Update face", GlassInset, Ink); FixedHeight(face.gameObject, 44);
+-            face.onClick.AddListener(() => OpenIdentityGuide(person.id, true, false));
+-            var voice = SettingsButton(_settingsContent, "Update voice", GlassInset, Ink); FixedHeight(voice.gameObject, 44);
+-            voice.onClick.AddListener(() => OpenIdentityGuide(person.id, false, true));
+-            var remove = SettingsButton(_settingsContent, "Delete registration", GlassInset, Ink); FixedHeight(remove.gameObject, 44);
+-            remove.onClick.AddListener(() => UpdateAudioSettings(() =>
++            if (person == null)
+             {
+-                settings.identities = settings.identities.Where(entry => entry.id != person.id).ToArray();
+-                UpdateIdentityPolicy(settings);
+-            }));
++                var settings = _settingsDraft.Acoustics.interaction;
++                person = new MNNInteractionIdentity { id = Guid.NewGuid().ToString("N") };
++                settings.identities = (settings.identities ?? Array.Empty<MNNInteractionIdentity>()).Append(person).ToArray();
++            }
++            person.displayName = name;
++            ShowSettingsTab(PeopleTab, false);
++            OpenPersonPanel(person.id);
++        }
++
++        private void BuildPersonActions(RectTransform body, MNNInteractionIdentity person)
++        {
++            IdentityPanelButton(body, person.face.Length == 0 ? "Add face" : "Update face", () => OpenIdentityGuide(person.id, true, false));
++            IdentityPanelButton(body, person.voice.Length == 0 ? "Add voice" : "Update voice", () => OpenIdentityGuide(person.id, false, true));
++            IdentityPanelButton(body, "Memory", () => OpenPersonMemory(person));
++            IdentityPanelButton(body, person.allowed ? "Block interaction" : "Allow interaction", () =>
++            {
++                person.allowed = !person.allowed;
++                UpdateIdentityPolicy(_settingsDraft.Acoustics.interaction);
++                OpenPersonPanel(person.id);
++            });
++            IdentityPanelButton(body, "Delete registration", () => DeleteDraftPerson(person));
++        }
++
++        private void DeleteDraftPerson(MNNInteractionIdentity person)
++        {
++            var settings = _settingsDraft.Acoustics.interaction;
++            settings.identities = settings.identities.Where(entry => entry.id != person.id).ToArray();
++            UpdateIdentityPolicy(settings);
++            ShowSettingsTab(PeopleTab, false);
+         }
+ 
+         private Texture2D ReadIdentityThumbnail(MNNInteractionIdentity person)
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Interaction.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Interaction.cs
+index 810d490..c0517a3 100644
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Interaction.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Interaction.cs
+@@ -26,9 +26,10 @@ namespace MNN.Samples.SiriAI
+                         value.audioVisualSpeech = false;
+                     }
+                 }));
++            BuildCameraPermissionSettings();
+             if (!value.visualPresence) return;
+             BuildCameraPreview();
+-            AddBoolField("Image context", "Use a fresh target image for supported multimodal requests.",
++            AddBoolField("Image context", "Make a fresh target image available to compatible adapters. No camera images are uploaded by this sample.",
+                 () => value.imageContext, enabled => UpdateAudioSettings(() => value.imageContext = enabled), value.visualPresence);
+             BuildIdentitySettings(true);
+             BuildCameraSettings(value);
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Memory.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Memory.cs
+index 1b6082b..d1beb63 100644
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Memory.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Memory.cs
+@@ -1,5 +1,6 @@
+ using System;
+ using System.Linq;
++using MNN.Unity;
+ using UnityEngine.UI;
+ 
+ namespace MNN.Samples.SiriAI
+@@ -10,9 +11,18 @@ namespace MNN.Samples.SiriAI
+         private Text _memoryStatus;
+         private double _memoryStatusAt;
+         private bool _confirmForgetMemory;
++        private MNNInteractionIdentity _focusedMemoryPerson;
++
++        private void OpenPersonMemory(MNNInteractionIdentity person)
++        {
++            _focusedMemoryPerson = person;
++            try { ShowSettingsTab(MemoryTab); }
++            finally { _focusedMemoryPerson = null; }
++        }
+ 
+         private void BuildMemorySettings()
+         {
++            if (_focusedMemoryPerson != null) { BuildPersonMemory(_focusedMemoryPerson); return; }
+             AddSettingsTitle("Memory", "AI self-memory and individual portraits grow automatically from conversations. Memory controls take effect immediately.");
+             if (_chat == null) return;
+             var memory = _chat.Memory;
+@@ -40,12 +50,7 @@ namespace MNN.Samples.SiriAI
+                     _chat.SelectMemoryPerson(id); selected = value;
+                 }, names);
+             foreach (var person in people)
+-            {
+-                if (!person.allowed) continue;
+-                AddTextField(string.IsNullOrWhiteSpace(person.displayName) ? person.id : person.displayName,
+-                    LocalizeFormat("Remembered conversations: {0}", memory.PersonTurns(person.id)),
+-                    () => memory.PersonMemory(person.id), _ => { }, multiline: true, readOnly: true);
+-            }
++                AddPersonMemoryField(person, memory);
+             var retry = SettingsButton(_settingsContent, "Retry memory summary", GlassInset, Ink);
+             FixedHeight(retry.gameObject, 44);
+             retry.onClick.AddListener(async () =>
+@@ -67,6 +72,25 @@ namespace MNN.Samples.SiriAI
+             });
+         }
+ 
++        private void BuildPersonMemory(MNNInteractionIdentity person)
++        {
++            AddSettingsTitle("Person memory", null);
++            if (_chat != null) AddPersonMemoryField(person, _chat.Memory);
++            var all = SettingsButton(_settingsContent, "Show all memories", GlassInset, Ink);
++            FixedHeight(all.gameObject, 44);
++            all.onClick.AddListener(() => ShowSettingsTab(MemoryTab));
++            var back = SettingsButton(_settingsContent, "Back to person", GlassInset, Ink);
++            FixedHeight(back.gameObject, 44);
++            back.onClick.AddListener(() => { ShowSettingsTab(PeopleTab); OpenPersonPanel(person.id); });
++        }
++
++        private void AddPersonMemoryField(MNNInteractionIdentity person, SiriAIMemory memory)
++        {
++            AddTextField(string.IsNullOrWhiteSpace(person.displayName) ? person.id : person.displayName,
++                LocalizeFormat("Remembered conversations: {0}", memory.PersonTurns(person.id)),
++                () => memory.PersonMemory(person.id), _ => { }, multiline: true, readOnly: true);
++        }
++
+         private void TickMemorySettings()
+         {
+             if (!IsSettingsOpen || _settingsTab != MemoryTab || _memoryStatus == null || _chat == null) return;
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Core/Presentation/SiriAILocalization.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Core/Presentation/SiriAILocalization.cs
+index f64dde8..09f6b8d 100644
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Core/Presentation/SiriAILocalization.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Core/Presentation/SiriAILocalization.cs
+@@ -105,6 +105,11 @@ namespace MNN.Samples.SiriAI
+             { "Record an allowed voice first. Unrecognized or ambiguous voices are rejected.", "先录入允许交互的声纹，无法识别或不确定的声音将被拒绝。" },
+             { "No allowed people. Register someone or turn off restrictions to allow interaction.", "允许名单为空，当前禁止交互。请添加人员，或主动关闭限制。" },
+             { "Add person", "添加人员" },
++            { "Edit person", "编辑人员" },
++            { "Apply name", "确认姓名" },
++            { "Person memory", "人员记忆" },
++            { "Show all memories", "查看全部记忆" },
++            { "Back to person", "返回人员详情" },
+             { "Person {0}", "人员 {0}" },
+             { "Blocked", "禁止交互" },
+             { "Face recorded", "已录入人脸" },
+@@ -193,6 +198,10 @@ namespace MNN.Samples.SiriAI
+             { "Camera", "摄像头" },
+             { "Refresh cameras", "刷新摄像头" },
+             { "Retry camera", "重试摄像头" },
++            { "Request camera access", "请求摄像头权限" },
++            { "Open macOS camera settings", "打开 macOS 摄像头设置" },
++            { "Waiting for camera permission…", "正在等待摄像头授权…" },
++            { "Camera access was not granted. Enable it in system settings, then retry.", "未获得摄像头权限。请在系统设置中允许访问，再重试。" },
+             { "Automatic (prefer front camera)", "自动（优先前置摄像头）" },
+             { "Disconnected", "未连接" },
+             { "Automatic camera quality", "自动优化摄像头配置" },
+@@ -244,7 +253,7 @@ namespace MNN.Samples.SiriAI
+             { "Changes apply after saving and restarting the conversation.", "保存并重启会话后生效。" },
+             { "Allow new voice interactions only while a confirmed target is visible.", "确认目标在镜头内时才接受新的语音交互。" },
+             { "Requires enrolled identities and a ready recognition provider.", "需要已登记的身份和可用的人脸识别模型。" },
+-            { "Use a fresh target image for supported multimodal requests.", "为支持多模态的请求提供目标的最新图像。" },
++            { "Make a fresh target image available to compatible adapters. No camera images are uploaded by this sample.", "向兼容的适配器提供目标的最新图像。此示例不会上传摄像头画面。" },
+             { "Comma-separated enrolled identifiers.", "填写已登记的身份标识，以逗号分隔。" },
+             { "Any installed provider-compatible detector.", "选择与检测适配器兼容的已安装模型。" },
+             { "Used only when identity matching is enabled.", "仅在开启身份匹配时使用。" },
+diff --git a/Assets/Samples/SiriAI/Scripts/Tests/Editor/Conversation/VisionSettingsTests.cs b/Assets/Samples/SiriAI/Scripts/Tests/Editor/Conversation/VisionSettingsTests.cs
+index afa3f3b..242fd8c 100644
+--- a/Assets/Samples/SiriAI/Scripts/Tests/Editor/Conversation/VisionSettingsTests.cs
++++ b/Assets/Samples/SiriAI/Scripts/Tests/Editor/Conversation/VisionSettingsTests.cs
+@@ -205,6 +205,37 @@ namespace MNN.Samples.SiriAI.Tests
+             finally { UnityEngine.Object.DestroyImmediate(root); }
+         }
+ 
++#if UNITY_EDITOR_OSX
++        [Test]
++        public void VisionOffersMacCameraPermissionActionsEvenWhenVisionIsOff()
++        {
++            var root = new GameObject("Camera permissions with vision off");
++            try
++            {
++                CreateChat(root).enabled = false;
++                var view = root.AddComponent<SiriAIChatView>();
++                var type = typeof(SiriAIChatView);
++                type.GetMethod("InitializeView", Private).Invoke(view, new object[] { true });
++                view.OpenSettings();
++                var draft = (SiriAISettingsDraft)type.GetProperty("SettingsDraft", Private).GetValue(view);
++                draft.Acoustics.interaction.visualPresence = false;
++                draft.Acoustics.interaction.imageContext = false;
++                type.GetMethod("ShowSettingsTab", Private).Invoke(view, new object[] { 13, true });
++                var content = (RectTransform)type.GetField("_settingsContent", Private).GetValue(view);
++                var request = Active(content, "Request camera access");
++                var settings = Active(content, "Open macOS camera settings");
++                TestContext.WriteLine("vision=off request=" + (request != null) + " settings=" + (settings != null));
++                Assert.That(request, Is.Not.Null);
++                Assert.That(settings, Is.Not.Null);
++                Assert.That(request.GetComponent<Button>().interactable, Is.False, "Editor preview must not show a system dialog.");
++                Assert.That(settings.GetComponent<Button>().interactable, Is.False);
++                Assert.That(draft.Acoustics.interaction.imageContext, Is.False);
++            }
++            finally { UnityEngine.Object.DestroyImmediate(root); }
++        }
++
++#endif
++
+         [Test]
+         public void VisionOffersCameraDeviceQualityTimingAndPreviewSettings()
+         {
+diff --git a/Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIAcousticModelPickerTests.cs b/Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIAcousticModelPickerTests.cs
+index f52ec8f..bc66e75 100644
+--- a/Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIAcousticModelPickerTests.cs
++++ b/Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIAcousticModelPickerTests.cs
+@@ -100,14 +100,16 @@ namespace MNN.Samples.SiriAI.Tests
+         [Test]
+         public void RegistrationGuideCanBeOpenedAndCancelledWithoutTypingOrPersistingAnIdentity()
+         {
+-            Content.Find("Add voice").GetComponent<Button>().onClick.Invoke();
++            Draft.interaction.identities = new[] { new MNNInteractionIdentity { id = "voice-test", displayName = "Test person" } };
++            OpenPerson("Edit person");
++            PersonAction("Add voice").onClick.Invoke();
+             var guide = SiriAITestAccess.Field<RectTransform>(_view, "_identityGuide");
+             Assert.IsNotNull(guide);
+             Assert.IsEmpty(guide.GetComponentsInChildren<InputField>());
+             var cancel = guide.GetComponentsInChildren<Button>().Single(button => button.GetComponentInChildren<Text>().text == "Cancel");
+             cancel.onClick.Invoke();
+-            Assert.IsNull(SiriAITestAccess.Field<RectTransform>(_view, "_identityGuide"));
+-            Assert.IsEmpty(Draft.interaction.identities);
++            Assert.NotNull(PersonAction("Add voice"));
++            Assert.IsEmpty(Draft.interaction.identities.Single().voice);
+         }
+ 
+         [Test]
+@@ -115,17 +117,23 @@ namespace MNN.Samples.SiriAI.Tests
+         {
+             Draft.interaction.voiceRecognition = true;
+             Draft.interaction.identities = new[] { new MNNInteractionIdentity { id = "person", voice = new[] { 1f, 0f } } };
+-            SiriAITestAccess.Call(_view, "ShowSettingsTab", 3, false);
+-            var row = Content.Find("Person 1");
+-            row.GetComponentInChildren<Button>().onClick.Invoke();
+-            var options = SiriAITestAccess.Field<RectTransform>(_view, "_settingsOptionsContent");
+-            options.GetComponentsInChildren<Button>().Single(button => button.GetComponentInChildren<Text>().text == "Delete registration").onClick.Invoke();
++            OpenPerson("Edit person");
++            PersonAction("Delete registration").onClick.Invoke();
+             Assert.IsEmpty(Draft.interaction.identities);
+             Assert.True(Draft.interaction.voiceRecognition, "Deleting the final allowed person must leave the list closed.");
+             Assert.DoesNotThrow(Draft.interaction.Validate);
+             Assert.False(_chat.GetAcousticSettings().interaction.voiceRecognition, "Changes remain in the draft until Save.");
+         }
+ 
++        private void OpenPerson(string action)
++        {
++            SiriAITestAccess.Call(_view, "ShowSettingsTab", 16, false);
++            Content.GetComponentsInChildren<Button>().Single(button => button.name == action).onClick.Invoke();
++        }
++
++        private Button PersonAction(string action) => SiriAITestAccess.Field<RectTransform>(_view, "_identityGuide")
++            .GetComponentsInChildren<Button>().Single(button => button.name == action);
++
+         [Test]
+         public void OnlineAcousticDiscoveryRetainsModelsWithoutSiriAIExecutionAdapters()
+         {
+diff --git a/Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIFaceAccessGuideTests.cs b/Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIFaceAccessGuideTests.cs
+index 15f7235..3e98075 100644
+--- a/Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIFaceAccessGuideTests.cs
++++ b/Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIFaceAccessGuideTests.cs
+@@ -47,10 +47,18 @@ namespace MNN.Samples.SiriAI.Tests
+ 
+         private void OpenFaceRegistration()
+         {
++            var settings = _view.SettingsDraft.Acoustics.interaction;
++            if (settings.identities.Length == 0)
++                settings.identities = new[] { new MNNInteractionIdentity { id = "test-person", displayName = "Test person" } };
+             SiriAITestAccess.Call(_view, "ShowSettingsTab", 16, false);
+-            Content.Find("Add face").GetComponent<Button>().onClick.Invoke();
++            ClickEditPerson();
++            PersonAction(settings.identities.Single().face.Length == 0 ? "Add face" : "Update face").onClick.Invoke();
+         }
+ 
++        private RectTransform PersonPanel => SiriAITestAccess.Field<RectTransform>(_view, "_identityGuide");
++        private void ClickEditPerson() => Content.GetComponentsInChildren<Button>().Single(button => button.name == "Edit person").onClick.Invoke();
++        private Button PersonAction(string name) => PersonPanel.GetComponentsInChildren<Button>().Single(button => button.name == name);
++
+         [Test]
+         public void RegisteredPeopleHaveTheirOwnPageWithNamesAndPersistedPreviews()
+         {
+@@ -59,18 +67,17 @@ namespace MNN.Samples.SiriAI.Tests
+             SiriAITestAccess.Call(_view, "ShowSettingsTab", 13, false);
+             var navigation = SiriAITestAccess.Field<RectTransform>(_view, "_settingsNavigation");
+             navigation.GetComponentsInChildren<Button>().Single(button => button.name == "People").onClick.Invoke();
+-            Assert.NotNull(Content.Find("Person name"));
+-            var field = Content.Find("Person name").GetComponentInChildren<InputField>();
++            ClickEditPerson();
++            var field = PersonPanel.GetComponentInChildren<InputField>();
+             Assert.AreEqual("小林", field.text);
++            field.text = "";
++            PersonAction("Apply name").onClick.Invoke();
++            Assert.AreEqual("小林", person.displayName);
+             field.text = "我的名字";
+-            Assert.True((bool)SiriAITestAccess.Call(_view, "ReadSettingsFields"));
++            PersonAction("Apply name").onClick.Invoke();
+             StringAssert.Contains("我的名字", JsonUtility.ToJson(person.Snapshot()));
+             var preview = Content.GetComponentsInChildren<RawImage>().Single(image => image.name == "Person preview");
+             Assert.NotNull(preview.texture, "Voice-only or old registrations need a visible placeholder.");
+-            field.text = "";
+-            SiriAITestAccess.Call(_view, "ShowSettingsTab", 13, true);
+-            Assert.True(preview.texture != null, "Invalid names keep the current page and its preview alive.");
+-            field.text = "我的名字";
+             Assert.IsEmpty(_root.GetComponent<SiriAIChat>().GetAcousticSettings().interaction.identities, "Manager edits remain drafts.");
+         }
+ 
+@@ -82,11 +89,13 @@ namespace MNN.Samples.SiriAI.Tests
+             SiriAITestAccess.Call(_view, "ReviewIdentityRecording", new MNNInteractionIdentity { id = "preview-person", face = Enumerable.Range(0, 512).Select(i => i == 0 ? 1f : 0f).ToArray() });
+             SiriAITestAccess.Call(_view, "ApplyIdentityRecording");
+             var person = _view.SettingsDraft.Acoustics.interaction.identities.Single();
++            Assert.AreEqual("test-person", person.id);
+             StringAssert.Contains("facePreviewPng", JsonUtility.ToJson(person.Snapshot()));
+             SiriAITestAccess.Call(_view, "ShowSettingsTab", 16, false);
+             var preview = Content.GetComponentsInChildren<RawImage>().Single(image => image.name == "Person preview");
+             Assert.AreEqual(4, preview.texture.width);
+-            Content.GetComponentsInChildren<Button>().Single(button => button.name == "Delete registration").onClick.Invoke();
++            ClickEditPerson();
++            PersonAction("Delete registration").onClick.Invoke();
+             Assert.IsEmpty(_view.SettingsDraft.Acoustics.interaction.identities);
+         }
+ 
+@@ -200,15 +209,15 @@ namespace MNN.Samples.SiriAI.Tests
+             SiriAITestAccess.Call(_view, "ShowIdentityCaptureFrame", new MNNRgbImage(new byte[4 * 2 * 3], 4, 2));
+             SiriAITestAccess.Call(_view, "ReviewIdentityRecording", captured);
+             var guide = SiriAITestAccess.Field<RectTransform>(_view, "_identityGuide");
+-            Assert.IsEmpty(_view.SettingsDraft.Acoustics.interaction.identities, "Capturing must not silently add a person before confirmation.");
++            Assert.IsEmpty(_view.SettingsDraft.Acoustics.interaction.identities.Single().face, "Capturing must not store a face before confirmation.");
+             guide.GetComponentsInChildren<Button>().Single(button => button.name == "Retake").onClick.Invoke();
+             Assert.IsNull(SiriAITestAccess.Field<Texture2D>(_view, "_identityCapturedFrame"));
+-            Assert.IsEmpty(_view.SettingsDraft.Acoustics.interaction.identities);
++            Assert.IsEmpty(_view.SettingsDraft.Acoustics.interaction.identities.Single().face);
+             SiriAITestAccess.Call(_view, "ReviewIdentityRecording", captured);
+             guide.GetComponentsInChildren<Button>().Single(button => button.name == "Record").onClick.Invoke();
+             Assert.AreEqual(1, _view.SettingsDraft.Acoustics.interaction.identities.Length);
+             Assert.IsEmpty(_root.GetComponent<SiriAIChat>().GetAcousticSettings().interaction.identities, "Using a recording only edits the draft.");
+-            Content.Find("Add face").GetComponent<Button>().onClick.Invoke();
++            PersonAction("Update face").onClick.Invoke();
+             SiriAITestAccess.Call(_view, "ReviewIdentityRecording", new MNNInteractionIdentity { id = "cancelled", face = new float[512] });
+             SiriAITestAccess.Call(_view, "CloseIdentityGuide");
+             Assert.AreEqual(1, _view.SettingsDraft.Acoustics.interaction.identities.Length);
+@@ -255,8 +264,8 @@ namespace MNN.Samples.SiriAI.Tests
+                 Assert.Less(actions.offsetMax.y, ((RectTransform)card.Find("Guide Scroll")).offsetMin.y);
+                 Assert.IsEmpty(guide.GetComponentsInChildren<InputField>());
+                 guide.GetComponentsInChildren<Button>().Single(button => button.name == "Cancel").onClick.Invoke();
+-                Assert.IsNull(SiriAITestAccess.Field<RectTransform>(_view, "_identityGuide"));
+-                Assert.IsEmpty(_view.SettingsDraft.Acoustics.interaction.identities);
++                Assert.NotNull(PersonAction("Add face"));
++                Assert.IsEmpty(_view.SettingsDraft.Acoustics.interaction.identities.Single().face);
+             }
+             finally { UnityEngine.Object.DestroyImmediate(texture); }
+         }
+diff --git a/Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIMemoryPageTests.cs b/Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIMemoryPageTests.cs
+index c0ea975..4ba1b3a 100644
+--- a/Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIMemoryPageTests.cs
++++ b/Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIMemoryPageTests.cs
+@@ -51,17 +51,38 @@ namespace MNN.Samples.SiriAI.Tests
+             Assert.AreEqual("lin", _root.GetComponent<SiriAIChat>().TypedMemoryPersonId);
+             TestContext.WriteLine("Memory tab=separate AI/person fields; clear=two actions; typing identity=lin");
+         }
+-        [Test] public void RegistrationCapturesNameAndDefaultNamesDoNotReuseExistingLabels()
++        [Test] public void PeopleCanBeCreatedRenamedAndOpenedInTheirOwnMemoryPageWithoutRecording()
+         {
+-            var person = _view.SettingsDraft.Acoustics.interaction.identities[0]; person.displayName = "Person 1";
+             SiriAITestAccess.Call(_view, "ShowSettingsTab", 16, false);
+-            Content.Find("Add voice").GetComponent<Button>().onClick.Invoke();
+-            var name = SiriAITestAccess.Field<InputField>(_view, "_identityName");
+-            Assert.AreNotEqual(person.displayName, name.text);
+-            name.text = "小陈";
+-            SiriAITestAccess.Call(_view, "ReviewIdentityRecording", new MNNInteractionIdentity { id = "chen", voice = new[] { 1f, 0f } });
+-            SiriAITestAccess.Call(_view, "ApplyIdentityRecording");
+-            Assert.AreEqual("小陈", _view.SettingsDraft.Acoustics.interaction.identities[1].displayName);
++            var add = Content.Find("Add person");
++            TestContext.WriteLine("people add=" + (add != null) + "; global memory=" + (Content.Find("Memory") != null));
++            Assert.NotNull(add);
++            add.GetComponent<Button>().onClick.Invoke();
++            var dialog = SiriAITestAccess.Field<RectTransform>(_view, "_identityGuide");
++            var name = dialog.GetComponentInChildren<InputField>();
++            Assert.IsEmpty(name.text);
++            var confirm = dialog.GetComponentsInChildren<Button>().Single(button => button.name == "Add person");
++            name.text = "   "; confirm.onClick.Invoke();
++            Assert.AreEqual(1, _view.SettingsDraft.Acoustics.interaction.identities.Length);
++            name.text = " 小陈 "; confirm.onClick.Invoke();
++            var person = _view.SettingsDraft.Acoustics.interaction.identities[1];
++            Assert.AreEqual("小陈", person.displayName);
++            Assert.IsEmpty(person.face); Assert.IsEmpty(person.voice);
++            string id = person.id;
++            dialog = SiriAITestAccess.Field<RectTransform>(_view, "_identityGuide");
++            var actions = dialog.GetComponentsInChildren<Button>();
++            Assert.True(actions.Any(button => button.name == "Add face"));
++            Assert.True(actions.Any(button => button.name == "Add voice"));
++            dialog.GetComponentInChildren<InputField>().text = "陈先生";
++            actions.Single(button => button.name == "Apply name").onClick.Invoke();
++            Assert.AreEqual(id, person.id); Assert.AreEqual("陈先生", person.displayName);
++            _memory.UpdatePeople(_view.SettingsDraft.Acoustics.interaction.identities);
++            dialog = SiriAITestAccess.Field<RectTransform>(_view, "_identityGuide");
++            dialog.GetComponentsInChildren<Button>().Single(button => button.name == "Memory").onClick.Invoke();
++            Assert.NotNull(Content.Find("陈先生")); Assert.IsNull(Content.Find("小林"));
++            Content.Find("Show all memories").GetComponent<Button>().onClick.Invoke();
++            Assert.NotNull(Content.Find("小林")); Assert.NotNull(Content.Find("AI self-memory"));
++            TestContext.WriteLine("people add=names only; rename=stable ID; memory=person view then all");
+         }
+         [TestCase(390, 844), TestCase(844, 390), TestCase(320, 568)]
+         public void MemoryPageRendersAtSupportedSizes(int width, int height)

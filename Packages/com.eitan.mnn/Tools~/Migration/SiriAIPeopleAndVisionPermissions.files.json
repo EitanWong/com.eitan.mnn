@@ -1,0 +1,59 @@
+{
+  "files": [
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Camera.cs",
+      "before": "d376bd398a8ddf3d2670d99e5436b86ba56ed76fe917eff9283faa8f5e9f1990",
+      "after": "b2843b14645866d3dff0b02b60629ebef12c90af0166a0f79289a2d0dc66dd7b"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Identities.cs",
+      "before": "0e10f1414419f4fa9b2a9edefc06a3a5f12bda5bacb22f5f7d3b818cdb931c1a",
+      "after": "31f106b0da3870fed8c9310ebba506635104f1a4f0b66eac29808086460903e1"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.IdentityGuide.cs",
+      "before": "7f4c5db65a99b07dc6d65b49cb1e79aa3d3794a2dda8074818510bf405db5f1a",
+      "after": "14b0cc397a14e41792d2a368f12a537dbd0d6bff5619a8bc53e1a4bac72c85df"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.IdentityManager.cs",
+      "before": "be5b219c54c7cd8bd04d8623b248936ed13b4b513f0a3f5de5101f915f657249",
+      "after": "1176718802b6326744e4bda2a93c0ebe0565661270b85479d127d403d26e182b"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Interaction.cs",
+      "before": "c9397cf3fdd36c47e287b08b607fba50614dc3f1ee4b4ae439fe9dbed3b9400c",
+      "after": "837657906d37a3062a6e932ee1e89c144c4f5c728ea16b412dff8ef280ed9154"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Memory.cs",
+      "before": "a7fdaa7694cf7eae376822918b8a77ce0917802ebfe18da2a9d99357c9b703b6",
+      "after": "62f2318153249e4a403a5ea3f442fefececd84b792eb0f8acc626e4463b84b06"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Core/Presentation/SiriAILocalization.cs",
+      "before": "45a517d1ae9bf4b0986b9f03aaae3314239b93b290b618729950219eb3aff711",
+      "after": "11f3e209ad3acd8be4a73888afc94c622880f94dddec771184e199f6cd4a0d82"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Tests/Editor/Conversation/VisionSettingsTests.cs",
+      "before": "8a40c57c296ace635fb4029fc99faff4484e87ae2e8a3ed2806e14bc4325479e",
+      "after": "cdf9ec13a12b5f2e7e2f596c34b1e2e0f984f25396cadb3d3bfc7579254879fc"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIAcousticModelPickerTests.cs",
+      "before": "bc0469832a177076add510f82867373ccf01d2296c701dbc50b8976c85f04af4",
+      "after": "d4fe2694f1bf1d3dd163305ffc1797fb8ee063cc6b89fc762905836bc1a3969b"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIFaceAccessGuideTests.cs",
+      "before": "89d28a5432adbe3779b928778c9b6e3e2e320b8b56eff7d70caeb4f9d6b5967d",
+      "after": "857ce9573d67a5a9d587ad619979503054c4dd04e6d7e7b8e16b950b8757cc63"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIMemoryPageTests.cs",
+      "before": "9049c27e520f9f6216ce3abfaab9ef5d6442f624497815061b12527408949944",
+      "after": "3b0d127c6158c93ddb8a6f82a2bbed7052c4abd2a49f05c81429519918673e8f"
+    }
+  ]
+}
