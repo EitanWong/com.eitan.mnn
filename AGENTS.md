@@ -175,9 +175,16 @@ Every change follows this order:
 
 #### Worktree Cleanup
 
-- Find what is safe to remove, confirm nothing still in use needs it, then
-  reclaim the disk.
-- Uncommitted work waits for a decision.
+- Apply validated fixes and improvements, including their regression tests, to
+  the primary project before reporting completion. A test copy, worktree, or
+  patch is not a substitute for integration. Verify the primary project after
+  applying the changes and preserve unrelated edits.
+- Use temporary Unity projects only when needed. Once the integrated result is
+  verified, remove this task's unused copies, build outputs, and regenerable
+  caches under `TestArtifacts~/`. Keep only the concise verification record,
+  any needed rollback material, and inputs that are not readily reproducible.
+- Confirm nothing still in use needs the artifacts before removing them. Leave
+  model assets, unrelated artifacts, and unmerged or unverified work alone.
 
 #### Commit and Push
 
