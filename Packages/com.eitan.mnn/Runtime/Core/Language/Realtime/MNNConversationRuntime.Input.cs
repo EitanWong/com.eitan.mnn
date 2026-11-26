@@ -35,7 +35,15 @@ namespace MNN.Unity
             var frame = new float[512];
             var inactivity = new MNNConversationInactivity();
             bool interruptedTurn = false;
+            bool visualSpeechActive = false;
             int recoverySilence = 0;
+            string visualTrack = null;
+            long lastVisualSpeech = 0;
+            // Lip activity confirms onset, but is sparse even within a word. Let
+            // acoustic silence end an admitted turn first; renewed lip activity
+            // is still required to keep background speech from extending it.
+            long visualRelease = System.Diagnostics.Stopwatch.Frequency;
+            var trackedSpeech = _context as IMNNConversationVisualSpeechTrack;
             MNNConversationWakeHandoff wake = null;
             try
             {
@@ -45,6 +53,9 @@ namespace MNN.Unity
                     if (_inputRevision != revision)
                     {
                         ResetUtterance();
+                        visualSpeechActive = false;
+                        visualTrack = null;
+                        lastVisualSpeech = 0;
                         _acceptedAudio = null;
                         Volatile.Write(ref _bargeInEcho, null);
                         _turnCancellation?.Cancel();
@@ -52,6 +63,8 @@ namespace MNN.Unity
                         recoverySilence = 0;
                         _inputRevision = revision;
                         wake = _context.TakeWakeCommand();
+                        if (wake != null && _context is IMNNConversationVisualSpeechGate wakeGate && !wakeGate.AllowsRealtimeSpeech(0))
+                            wake = null; // A wake handoff without a capture clock cannot prove visual speech.
                         if (_context.Input.Realtime && wake != null)
                         {
                             interruptedTurn = wake.LostPrefix || wake.CaptureRevision != _context.CaptureRevision;
@@ -91,10 +104,44 @@ namespace MNN.Unity
                             else if (info.StartSample < wake.EndSample) continue;
                             else wake = null;
                         }
-                        if (_context.Input.Consume(frame, info.IsSpeechActive, info.EnqueuedMonotonicTicks, info.Discontinuity)) continue;
-                        if (SuppressSpeakerEcho()) continue;
+                        bool automatic = _context.Input.Realtime && !_context.Input.Recording;
+                        bool visiblySpeaking = false;
+                        bool tracked = automatic && trackedSpeech?.UsesVisualSpeechTrack == true;
+                        string track = tracked ? trackedSpeech.GetVisualSpeechTrack(info.CaptureStartedAtTicks,
+                            _utterance.HasSpeechStarted ? visualTrack : null, out visiblySpeaking) : null;
+                        if (track != visualTrack || info.Discontinuity)
+                        {
+                            if (track != visualTrack && _utterance.HasSpeechStarted && !info.Discontinuity)
+                            {
+                                // A new face is not missing PCM and cannot inherit an utterance.
+                                interruptedTurn = true;
+                                recoverySilence = 0;
+                                _acceptedAudio = null;
+                                _turnCancellation?.Cancel();
+                            }
+                            if (track != visualTrack && !info.Discontinuity) ResetUtterance();
+                            visualTrack = track;
+                            lastVisualSpeech = 0;
+                        }
+                        if (visiblySpeaking) lastVisualSpeech = info.CaptureStartedAtTicks;
+                        bool visuallyAllowed = !automatic || (tracked
+                            ? track != null && (visiblySpeaking || _utterance.HasSpeechStarted && lastVisualSpeech > 0 &&
+                                info.CaptureStartedAtTicks - lastVisualSpeech <= visualRelease)
+                            : !(_context is IMNNConversationVisualSpeechGate visualGate) || visualGate.AllowsRealtimeSpeech(info.CaptureStartedAtTicks));
+                        bool speechActive = info.IsSpeechActive && visuallyAllowed;
+                        bool echoSuppressed = automatic && SuppressSpeakerEcho();
+                        if (_context.Input.Consume(frame, speechActive && !echoSuppressed && !interruptedTurn,
+                            info.EnqueuedMonotonicTicks, info.Discontinuity)) continue;
+                        // Keep pre-roll for audio/video latency. Once a target turn has begun,
+                        // bystander-only frames become silence on the same sample clock.
+                        if (!visuallyAllowed && _utterance.HasSpeechStarted) Array.Clear(frame, 0, frame.Length);
+                        if (echoSuppressed) { visualSpeechActive = false; lastVisualSpeech = 0; continue; }
                         if (info.Discontinuity) _bargeIn.Reset();
-                        OnVad(info.Vad);
+                        if (info.Discontinuity) visualSpeechActive = false;
+                        var vad = new MNNRealtimeVadUpdate(info.StartSample, speechActive ? info.SpeechProbability : 0,
+                            speechActive, speechActive && !visualSpeechActive, !speechActive && visualSpeechActive);
+                        visualSpeechActive = speechActive;
+                        OnVad(vad);
                         if (info.Discontinuity && _utterance.HasSpeechStarted)
                         {
                             Interlocked.Increment(ref _inputGaps);
@@ -117,8 +164,15 @@ namespace MNN.Unity
                             }
                             continue;
                         }
-                        _utterance.Append(frame, info.IsSpeechActive, info.Discontinuity);
-                        if (_utterance.IsFull)
+                        if (_utterance.IsFull && speechActive)
+                        {
+                            interruptedTurn = true;
+                            recoverySilence = 0;
+                            RejectFullUtterance();
+                            continue;
+                        }
+                        _utterance.Append(frame, speechActive, info.Discontinuity, info.CaptureStartedAtTicks);
+                        if (_utterance.IsFull && (speechActive || !_utterance.IsCandidate))
                         {
                             // A capacity boundary is not an end of speech. Never submit a
                             // truncated prefix or its continuing suffix as a complete command.
@@ -127,14 +181,14 @@ namespace MNN.Unity
                             RejectFullUtterance();
                             continue;
                         }
-                        _recognitionPreview?.Append(frame, info.IsSpeechActive);
+                        if (!_context.RequiresUtteranceSpeakerSelection) _recognitionPreview?.Append(frame, speechActive);
                         if (_acceptedAudio != null && _acceptedRevision != _utterance.Revision) _acceptedAudio = null;
                         TryLaunchAccepted();
                         if (_turnTask != null && _turnRevision != _utterance.Revision) _turnCancellation.Cancel();
                         if (_turnTask != null && _turnTask.IsCompleted) FinishTurnCandidate();
                         if (_turnTask == null && _acceptedAudio == null)
                         {
-                            if (ShouldEvaluateTurn()) BeginTurnCandidate();
+                            if (ShouldEvaluateTurn()) BeginTurnCandidate(visualTrack);
                         }
                         continue;
                     }
@@ -173,18 +227,20 @@ namespace MNN.Unity
             _turnCancellation?.Cancel();
             _context.PublishInputWarning("Speech reached the recording limit. Please use a shorter sentence.");
         }
-        protected void BeginTurnCandidate()
+        protected void BeginTurnCandidate(string visualTrack = null)
         {
             // Repeated negative decisions must not push speech out of short acoustic contexts.
-            _turnAudio = _utterance.Snapshot(800 * 16);
+            _turnAudio = _utterance.Snapshot(visualTrack == null ? 800 * 16 : 0);
             _turnRevision = _utterance.Revision;
             _turnSilenceSamples = _utterance.SilenceSamples;
             _turnCancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
             float[] audio = _turnAudio;
             bool silenceExpired = TurnSilenceExpired;
+            int endpointSilence = _turnSilenceSamples;
             string echo = SnapshotPlaybackText();
             CancellationToken token = _turnCancellation.Token;
-            _turnTask = Task.Run(() => EvaluateVoiceCandidateAsync(audio, silenceExpired, echo, token), token);
+            long capturedAt = _utterance.CaptureStartedAtTicks;
+            _turnTask = Task.Run(() => EvaluateVoiceCandidateAsync(audio, silenceExpired, echo, token, capturedAt, visualTrack, endpointSilence), token);
         }
         protected void FinishTurnCandidate()
         {

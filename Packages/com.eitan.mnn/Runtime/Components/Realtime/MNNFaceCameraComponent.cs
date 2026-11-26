@@ -27,6 +27,19 @@ namespace MNN.Unity
         public event Action<MNNRgbImage, double> FrameCaptured;
         public event Action<Exception> Failed;
         public Task Completion => _pending ?? Task.CompletedTask;
+        public int CurrentDetectionFramesPerSecond
+        {
+            get
+            {
+                if (_presence == null) _presence = GetComponent<MNNPresenceComponent>();
+                return _presence != null && _presence.enabled && _presence.Current.State == MNNPresenceState.Sleeping
+                    ? _sleepFramesPerSecond : _framesPerSecond;
+            }
+        }
+        internal void BindPresence(MNNPresenceComponent presence) => _presence = presence;
+        /// <summary>Latest completed observation on the main thread; cleared on stop, failure or replacement.
+        /// Consumers must check CapturedAt before displaying geometry over a live frame.</summary>
+        public MNNPresenceObservation? LatestObservation { get; private set; }
 
         /// <summary>Main thread only. Does not request permissions, start the camera, load or dispose models.</summary>
         public void StartTracking(WebCamTexture camera, IMNNPresenceSource pipeline)
@@ -38,10 +51,21 @@ namespace MNN.Unity
             StopTracking();
             if (_pending != null) { var error = _pending.Exception; _pending = null; }
             _pipeline = pipeline;
+            if (_presence == null) _presence = GetComponent<MNNPresenceComponent>();
             _pipeline.Reset();
             _camera = camera;
             _cancellation = new CancellationTokenSource();
             _nextCapture = 0;
+        }
+
+        /// <summary>Apply bounded analysis polling independently of the negotiated camera capture rate.</summary>
+        public void Configure(MNNCameraSettings settings)
+        {
+            if (settings == null) throw new ArgumentNullException(nameof(settings));
+            settings.Validate();
+            _framesPerSecond = settings.DetectionFramesPerSecond;
+            _sleepFramesPerSecond = settings.SleepFramesPerSecond;
+            _maximumImageEdge = settings.MaximumImageEdge;
         }
 
         public async Task StopAsync()
@@ -54,6 +78,7 @@ namespace MNN.Unity
 
         private void StopTracking()
         {
+            LatestObservation = null;
             var cancellation = _cancellation;
             _cancellation = null;
             _camera = null;
@@ -82,28 +107,38 @@ namespace MNN.Unity
                 if (!completed.IsCanceled && _pipeline != null)
                 {
                     var result = completed.Result;
+                    LatestObservation = result;
                     if (_presence != null) _presence.Report(result);
                     Observation?.Invoke(result);
                 }
             }
-            if (_paused || _pipeline == null || _camera == null || !_camera.isPlaying || _pending != null || !_camera.didUpdateThisFrame)
+            if (_paused || _pipeline == null || _camera == null || !_camera.isPlaying || !_camera.didUpdateThisFrame)
                 return;
+            var visual = _pipeline as IMNNVisualSpeechCaptureSource;
+            bool captureVisual = visual?.WantsTargetFaceFrames == true;
+            if (_pending != null && !captureVisual) return;
             double now = Time.realtimeSinceStartupAsDouble;
             if (now < _nextCapture || _camera.width <= 16 || _camera.height <= 16) return;
-            bool awake = _presence == null || _presence.Current.State != MNNPresenceState.Sleeping;
-            _nextCapture = now + 1.0 / Mathf.Max(2, awake ? _framesPerSecond : _sleepFramesPerSecond);
+            _nextCapture = NextCaptureTime(_nextCapture, now, CurrentDetectionFramesPerSecond);
             try
             {
                 _pixels = _camera.GetPixels32(_pixels);
                 var image = ReadImage(_pixels, _camera.width, _camera.height, _camera.videoRotationAngle,
                     _camera.videoVerticallyMirrored, _maximumImageEdge);
                 FrameCaptured?.Invoke(image, now);
+                if (captureVisual) visual.CaptureTargetFace(image, now);
+                if (_pending != null) return;
                 var pipeline = _pipeline;
                 var token = _cancellation.Token;
                 _pending = Task.Run(() => pipeline.Process(image, now, token), token);
             }
             catch (Exception error) { StopTracking(); Failed?.Invoke(error); }
         }
+
+        internal static double NextCaptureTime(double previousDeadline, double now, int framesPerSecond) =>
+            // Keep the fractional cadence: now + period turns 25 FPS into 15 FPS on a 30 FPS camera.
+            // After a stall start from the current frame, without queuing missed captures.
+            Math.Max(previousDeadline + 1.0 / Math.Max(1, framesPerSecond), now);
 
         internal static MNNRgbImage ReadImage(Color32[] pixels, int width, int height, int clockwiseRotation,
             bool verticallyMirrored, int maximumEdge)

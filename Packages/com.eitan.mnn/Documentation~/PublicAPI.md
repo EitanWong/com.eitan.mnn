@@ -1697,6 +1697,30 @@ public int MNN.Unity.MNNMarbleNetVadConfig.speech_class
 ```
 
 ```csharp
+public const double MNN.Unity.MNNMicrophoneMonitor.FreshSeconds = 1
+```
+
+```csharp
+public const int MNN.Unity.MNNMicrophoneMonitor.PointCount = 64
+```
+
+```csharp
+public readonly double MNN.Unity.MNNMicrophoneSnapshot.AgeSeconds
+```
+
+```csharp
+public readonly long MNN.Unity.MNNMicrophoneSnapshot.Frames
+```
+
+```csharp
+public readonly float MNN.Unity.MNNMicrophoneSnapshot.Peak
+```
+
+```csharp
+public readonly float MNN.Unity.MNNMicrophoneSnapshot.Rms
+```
+
+```csharp
 public const string MNN.Unity.MNNMossFormer2Config.FileName = "mnn_mossformer2_ss.json"
 ```
 
@@ -2845,6 +2869,26 @@ public const int MNN.Unity.MNNVbxEmbedding.SampleRate = 16000
 ```
 
 ```csharp
+MNN.Unity.MNNVisualSpeechActivityState.FacingAway = 1
+```
+
+```csharp
+MNN.Unity.MNNVisualSpeechActivityState.MouthNotVisible = 4
+```
+
+```csharp
+MNN.Unity.MNNVisualSpeechActivityState.Quiet = 2
+```
+
+```csharp
+MNN.Unity.MNNVisualSpeechActivityState.Speaking = 3
+```
+
+```csharp
+MNN.Unity.MNNVisualSpeechActivityState.WaitingForVideo = 0
+```
+
+```csharp
 public const string MNN.Unity.MNNWeSpeakerModelConfig.FileName = "mnn_wespeaker.json"
 ```
 
@@ -2968,6 +3012,26 @@ float[] MNN.Unity.IMNNTargetSpeechExtractor.Extract(MNN.Unity.MNNMultimodalSpeec
 
 ```csharp
 bool MNN.Unity.IMNNTargetSpeechExtractor.Supports(MNN.Unity.MNNMultimodalSpeechInput input)
+```
+
+```csharp
+float[] MNN.Unity.IMNNTargetSpeechModels.Encode(float[] audio, System.Threading.CancellationToken token)
+```
+
+```csharp
+void MNN.Unity.IMNNTargetSpeechModels.EnrollReference(float[] target, System.Threading.CancellationToken token)
+```
+
+```csharp
+float[] MNN.Unity.IMNNTargetSpeechModels.ExtractReference(float[] audio, System.Threading.CancellationToken token)
+```
+
+```csharp
+float[] MNN.Unity.IMNNTargetSpeechModels.ExtractVisual(float[] audio, MNN.Unity.MNNVisualSpeechFrames frames, System.Threading.CancellationToken token)
+```
+
+```csharp
+float[][] MNN.Unity.IMNNTargetSpeechModels.Separate(float[] audio, System.Threading.CancellationToken token)
 ```
 
 ```csharp
@@ -4241,6 +4305,52 @@ public static MNN.Unity.MNNMarbleNetVadConfig MNN.Unity.MNNMarbleNetVadConfig.Re
 ```
 
 ```csharp
+public MNN.Unity.MNNMicrophoneFallback.MNNMicrophoneFallback()
+```
+
+```csharp
+public void MNN.Unity.MNNMicrophoneFallback.Failed(string device, double now)
+```
+
+```csharp
+public string MNN.Unity.MNNMicrophoneFallback.Select(string preferred, string[] available, double now)
+```
+
+Returns null while every input is absent or cooling down; caller re-enumerates later.
+
+```csharp
+public MNN.Unity.MNNMicrophoneMonitor.MNNMicrophoneMonitor()
+```
+
+```csharp
+public void MNN.Unity.MNNMicrophoneMonitor.Publish(System.ReadOnlySpan<float> samples, int channels, long nowTicks)
+```
+
+```csharp
+public void MNN.Unity.MNNMicrophoneMonitor.Publish(float[] samples, int offset, int count, int channels, long nowTicks)
+```
+
+```csharp
+public MNN.Unity.MNNMicrophoneSnapshot MNN.Unity.MNNMicrophoneMonitor.Read(float[] waveform, long nowTicks)
+```
+
+```csharp
+public void MNN.Unity.MNNMicrophoneMonitor.Reset()
+```
+
+```csharp
+public MNN.Unity.MNNMicrophoneSnapshot.MNNMicrophoneSnapshot()
+```
+
+```csharp
+public MNN.Unity.MNNMicrophoneSnapshot.MNNMicrophoneSnapshot(long frames, double ageSeconds, float rms, float peak)
+```
+
+```csharp
+public MNN.Unity.MNNMicrophoneUnavailableException.MNNMicrophoneUnavailableException(string message, System.Exception inner)
+```
+
+```csharp
 public MNN.Unity.MNNMossFormer2Config.MNNMossFormer2Config()
 ```
 
@@ -4877,6 +4987,10 @@ public bool MNN.Unity.MNNRealtimeModelInputBuffer.TryWrite(float[] frame, int of
 Processing worker only. The supplied frame is copied; the processor retains its scratch array.
 
 ```csharp
+public bool MNN.Unity.MNNRealtimeModelInputBuffer.TryWrite(float[] frame, int offset, MNN.Unity.MNNRealtimeVadUpdate vad, bool discontinuity, long captureStartedAtTicks)
+```
+
+```csharp
 public bool MNN.Unity.MNNRealtimeModelInputBuffer.WaitForData(System.TimeSpan timeout)
 ```
 
@@ -4964,6 +5078,10 @@ public MNN.Unity.MNNRealtimeUtteranceBuffer.MNNRealtimeUtteranceBuffer(int minim
 
 ```csharp
 public void MNN.Unity.MNNRealtimeUtteranceBuffer.Append(float[] frame, bool speech, bool discontinuity = false)
+```
+
+```csharp
+public void MNN.Unity.MNNRealtimeUtteranceBuffer.Append(float[] frame, bool speech, bool discontinuity, long captureStartedAtTicks)
 ```
 
 ```csharp
@@ -5467,6 +5585,52 @@ public MNN.Unity.MNNSeparatedAudio MNN.Unity.MNNSudoRmRfSeparation.SeparateWaveF
 ```
 
 ```csharp
+public MNN.Unity.MNNTargetSpeechSession.MNNTargetSpeechSession(MNN.Unity.MNNInteractionSettings settings, MNN.Unity.MNNAcousticSettings acoustics, MNN.Unity.IMNNTargetSpeechModels models)
+```
+
+```csharp
+public System.Threading.Tasks.Task<float[]> MNN.Unity.MNNTargetSpeechSession.CaptureTargetIdentityAsync(System.Threading.CancellationToken token = default(System.Threading.CancellationToken))
+```
+
+Copy the fixed target identity before replacing an input device; never exports raw speech.
+
+```csharp
+public void MNN.Unity.MNNTargetSpeechSession.Dispose()
+```
+
+```csharp
+public System.Threading.Tasks.Task<bool> MNN.Unity.MNNTargetSpeechSession.IsVoiceAllowedAsync(float[] samples, System.Threading.CancellationToken token)
+```
+
+Apply voice access rules to an explicit recording without requiring a timed camera track.
+
+```csharp
+public static MNN.Unity.MNNTargetSpeechSession MNN.Unity.MNNTargetSpeechSession.Load(string root, MNN.Unity.MNNInteractionSettings settings, MNN.Unity.MNNAcousticSettings acoustics, System.Threading.CancellationToken token = default(System.Threading.CancellationToken))
+```
+
+```csharp
+public System.Threading.Tasks.Task<float[]> MNN.Unity.MNNTargetSpeechSession.PrepareVoiceAsync(float[] samples, long captureStartedAtTicks, string track, System.Threading.CancellationToken token)
+```
+
+Capture start is a current-process Stopwatch timestamp. Zero/unknown timing cannot qualify visual input. The caller has already applied presence admission. No Unity APIs run on this worker.
+
+```csharp
+public System.Threading.Tasks.Task<string> MNN.Unity.MNNTargetSpeechSession.RecognizePersonAsync(float[] samples, System.Threading.CancellationToken token)
+```
+
+Recognize this isolated utterance, never the session's cached target anchor.
+
+```csharp
+public System.Threading.Tasks.Task MNN.Unity.MNNTargetSpeechSession.ReleaseAsync()
+```
+
+```csharp
+public System.Threading.Tasks.Task MNN.Unity.MNNTargetSpeechSession.RestoreTargetIdentityAsync(float[] identity, System.Threading.CancellationToken token = default(System.Threading.CancellationToken))
+```
+
+Restore before starting new input. Reference extraction is re-enrolled from the first matching isolated voice.
+
+```csharp
 public void MNN.Unity.MNNTenTurnDetector.Dispose()
 ```
 
@@ -5590,6 +5754,62 @@ Load a pinned profile. Omitted threadCount (-1) selects its measured CPU fallbac
 
 ```csharp
 public static float MNN.Unity.MNNVbxEmbedding.Similarity(float[] left, float[] right)
+```
+
+```csharp
+public MNN.Unity.MNNVisualSpeechActivity.MNNVisualSpeechActivity()
+```
+
+```csharp
+public void MNN.Unity.MNNVisualSpeechActivity.Clear()
+```
+
+```csharp
+public MNN.Unity.MNNVisualSpeechActivityState MNN.Unity.MNNVisualSpeechActivity.GetState(double audioCapturedAt)
+```
+
+```csharp
+public MNN.Unity.MNNVisualSpeechActivityState MNN.Unity.MNNVisualSpeechActivity.GetState(double audioCapturedAt, string expectedTrack, bool requireFacing = true)
+```
+
+Atomically match the presence-confirmed track to the mouth-motion history.
+
+```csharp
+public void MNN.Unity.MNNVisualSpeechActivity.Observe(float[] crop, double capturedAt, string track)
+```
+
+```csharp
+public void MNN.Unity.MNNVisualSpeechActivity.ObserveFacing(float confidence, double capturedAt, string track)
+```
+
+```csharp
+public void MNN.Unity.MNNVisualSpeechActivity.ObserveFacing(float confidence, double capturedAt, string track, bool mouthInFrame)
+```
+
+```csharp
+public bool MNN.Unity.MNNVisualSpeechActivity.TryGetState(double audioCapturedAt, string expectedTrack, bool requireFacing, out MNN.Unity.MNNVisualSpeechActivityState state)
+```
+
+False means there is no fresh geometry for the expected track, not permission for audio fallback.
+
+```csharp
+public MNN.Unity.MNNVisualSpeechActivityState.MNNVisualSpeechActivityState()
+```
+
+```csharp
+public MNN.Unity.MNNVisualSpeechBuffer.MNNVisualSpeechBuffer(int capacity = 800)
+```
+
+```csharp
+public void MNN.Unity.MNNVisualSpeechBuffer.Add(float[] normalizedCrop, double capturedAt, string track)
+```
+
+```csharp
+public void MNN.Unity.MNNVisualSpeechBuffer.Clear()
+```
+
+```csharp
+public MNN.Unity.MNNVisualSpeechFrames MNN.Unity.MNNVisualSpeechBuffer.Read(double startedAt, int samples, string track)
 ```
 
 ```csharp
@@ -6399,6 +6619,10 @@ public MNN.Unity.MNNBackendType MNN.Unity.MNNMarbleNetVad.Backend { get; }
 ```
 
 ```csharp
+public bool MNN.Unity.MNNMicrophoneSnapshot.IsFresh { get; }
+```
+
+```csharp
 public MNN.Unity.MNNBackendType MNN.Unity.MNNMossFormer2Se.Backend { get; }
 ```
 
@@ -6599,6 +6823,10 @@ public int MNN.Unity.MNNRealtimeCapturePort.MaximumCaptureSamples { get; }
 ```
 
 ```csharp
+public MNN.Unity.MNNMicrophoneMonitor MNN.Unity.MNNRealtimeCapturePort.Microphone { get; }
+```
+
+```csharp
 public double MNN.Unity.MNNRealtimeClockSynchronizer.CaptureDriftPpm { get; }
 ```
 
@@ -6636,6 +6864,10 @@ public abstract MNN.Unity.IMNNAudioCaptureSource MNN.Unity.MNNRealtimeDeviceBind
 
 ```csharp
 public virtual System.Exception MNN.Unity.MNNRealtimeDeviceBinding.Fault { get; }
+```
+
+```csharp
+public virtual System.Exception MNN.Unity.MNNRealtimeDeviceBinding.MicrophoneFault { get; }
 ```
 
 ```csharp
@@ -6703,6 +6935,10 @@ public bool MNN.Unity.MNNRealtimeDeviceSession.IsReady { get; }
 ```
 
 ```csharp
+public System.Exception MNN.Unity.MNNRealtimeDeviceSession.MicrophoneFault { get; private set; }
+```
+
+```csharp
 public MNN.Unity.MNNRealtimeOutputPipeline MNN.Unity.MNNRealtimeDeviceSession.Output { get; }
 ```
 
@@ -6741,6 +6977,12 @@ public bool MNN.Unity.MNNRealtimeModelInputBuffer.HasPendingFrames { get; }
 ```csharp
 public System.TimeSpan MNN.Unity.MNNRealtimeModelInputBuffer.MaximumQueueAge { get; }
 ```
+
+```csharp
+public long MNN.Unity.MNNRealtimeModelInputInfo.CaptureStartedAtTicks { get; }
+```
+
+Estimated first-sample capture time in Stopwatch ticks; zero means unavailable.
 
 ```csharp
 public bool MNN.Unity.MNNRealtimeModelInputInfo.Discontinuity { get; }
@@ -6844,6 +7086,10 @@ public long MNN.Unity.MNNRealtimePlayback.RenderedFrames { get; }
 
 ```csharp
 public long MNN.Unity.MNNRealtimePlayback.UnderrunFrames { get; }
+```
+
+```csharp
+public long MNN.Unity.MNNRealtimeUtteranceBuffer.CaptureStartedAtTicks { get; private set; }
 ```
 
 ```csharp
@@ -7137,6 +7383,14 @@ public MNN.Unity.MNNBackendType MNN.Unity.MNNSudoRmRfSeparation.Backend { get; }
 ```
 
 ```csharp
+public string MNN.Unity.MNNTargetSpeechSession.Diagnostics { get; }
+```
+
+```csharp
+public MNN.Unity.MNNVisualSpeechBuffer MNN.Unity.MNNTargetSpeechSession.VisualFrames { get; }
+```
+
+```csharp
 public MNN.Unity.MNNBackendType MNN.Unity.MNNTenTurnDetector.Backend { get; }
 ```
 
@@ -7383,6 +7637,12 @@ interface MNN.Unity.IMNNTargetSpeechExtractor
 ```
 
 Borrowed, worker-owned target extraction model. Supports checks frame shape/rate and required conditioning. Implementations may use vision, reference voice, or other validated target evidence.
+
+```csharp
+interface MNN.Unity.IMNNTargetSpeechModels
+```
+
+One worker's loaded target models. Enrollment consumes isolated target speech, never a mixture.
 
 ```csharp
 class MNN.Unity.MNNAcousticCheckEntry
@@ -7865,6 +8125,28 @@ class MNN.Unity.MNNMarbleNetVadConfig
 ```
 
 ```csharp
+class MNN.Unity.MNNMicrophoneFallback
+```
+
+Control-thread input retry order. Silence is deliberately not a failure signal.
+
+```csharp
+class MNN.Unity.MNNMicrophoneMonitor
+```
+
+One capture writer and independent UI readers; never consumes the inference queue.
+
+```csharp
+readonly struct MNN.Unity.MNNMicrophoneSnapshot
+```
+
+```csharp
+class MNN.Unity.MNNMicrophoneUnavailableException
+```
+
+Capture acquisition failed; distinct from permission, model, output and cleanup errors.
+
+```csharp
 class MNN.Unity.MNNMossFormer2Config
 ```
 
@@ -8070,7 +8352,7 @@ Bounded PCM output shared by Omni and TTS. One enqueue producer, one render cons
 class MNN.Unity.MNNRealtimeUtteranceBuffer
 ```
 
-Single input-owner endpoint buffer. Fixed memory, configurable pre-roll, independent speech/silence budgets. Silence produces a candidate, not a semantic decision. Resume/gaps invalidate candidate revisions. Capacity rounds up to a whole 32 ms frame; consume/reset a full buffer before appending again.
+Single input-owner endpoint buffer. Fixed memory, configurable pre-roll, independent speech/silence budgets. Silence produces a candidate, not a semantic decision. Resume/gaps invalidate candidate revisions. Capacity rounds up to a whole 32 ms frame. A full candidate retains PCM while further silence advances its endpoint clock; new speech requires consuming/resetting it.
 
 ```csharp
 readonly struct MNN.Unity.MNNRealtimeVadUpdate
@@ -8281,6 +8563,12 @@ class MNN.Unity.MNNSudoRmRfSeparation
 Original improved U16/512 SudoRMRF two-speaker WSJ0-2mix inference.
 
 ```csharp
+class MNN.Unity.MNNTargetSpeechSession
+```
+
+One serialized utterance worker, bounded model windows and a stable target within each turn. Visual extraction takes priority; reference extraction and separation are fallbacks, not repeated cascades.
+
+```csharp
 class MNN.Unity.MNNTenTurnDetector
 ```
 
@@ -8333,6 +8621,22 @@ class MNN.Unity.MNNVbxEmbedding
 ```
 
 Author VBx ResNet101 direct utterance entry, returning the original raw 256-dimensional x-vector.
+
+```csharp
+class MNN.Unity.MNNVisualSpeechActivity
+```
+
+Timestamped visual VAD evidence for one automatically selected face. Mouth changes must exceed registered upper-face and cheek motion; uniform lighting shifts do not count. Thresholds are conservative heuristics, not a calibrated lip-reading/3D-pose model.
+
+```csharp
+enum MNN.Unity.MNNVisualSpeechActivityState
+```
+
+```csharp
+class MNN.Unity.MNNVisualSpeechBuffer
+```
+
+Bounded history of real target crops. Only short gaps bracketed by the same track are resampled.
 
 ```csharp
 class MNN.Unity.MNNVisualSpeechFrames
@@ -9489,6 +9793,12 @@ public MNN.Unity.MNNFaceCameraComponent.MNNFaceCameraComponent()
 ```
 
 ```csharp
+public void MNN.Unity.MNNFaceCameraComponent.Configure(MNN.Unity.MNNCameraSettings settings)
+```
+
+Apply bounded analysis polling independently of the negotiated camera capture rate.
+
+```csharp
 public void MNN.Unity.MNNFaceCameraComponent.StartTracking(UnityEngine.WebCamTexture camera, MNN.Unity.IMNNPresenceSource pipeline)
 ```
 
@@ -9583,6 +9893,20 @@ public void MNN.Unity.MNNInteractionComponent.ConfigureSpeech(MNN.Unity.IMNNTarg
 Model and synchronized capture ownership stays with the caller. Reconfigure after settings change. Capture must return the actual original timestamps/track; never stamp old audio as fresh at recognition time.
 
 ```csharp
+public void MNN.Unity.MNNInteractionComponent.ConfigureTargetSpeech(MNN.Unity.MNNTargetSpeechSession session)
+```
+
+Attach a fully loaded caller-owned target session before capture starts. Stop workers before releasing it.
+
+```csharp
+public System.Threading.Tasks.Task<float[]> MNN.Unity.MNNInteractionComponent.PrepareVoiceAsync(float[] samples, long captureStartedAtTicks, string admittedTrack, System.Threading.CancellationToken token)
+```
+
+```csharp
+public System.Threading.Tasks.Task<float[]> MNN.Unity.MNNInteractionComponent.PrepareVoiceAsync(float[] samples, long captureStartedAtTicks, System.Threading.CancellationToken token)
+```
+
+```csharp
 public System.Threading.Tasks.Task<float[]> MNN.Unity.MNNInteractionComponent.PrepareVoiceAsync(float[] samples, System.Threading.CancellationToken token)
 ```
 
@@ -9598,6 +9922,22 @@ public void MNN.Unity.MNNInteractionComponent.StartCamera(UnityEngine.WebCamText
 
 ```csharp
 public System.Threading.Tasks.Task MNN.Unity.MNNInteractionComponent.StopCameraAsync()
+```
+
+```csharp
+public MNN.Unity.MNNMemoryComponent.MNNMemoryComponent()
+```
+
+```csharp
+public void MNN.Unity.MNNMemoryComponent.ForgetAll()
+```
+
+```csharp
+public void MNN.Unity.MNNMemoryComponent.ForgetPerson(string id)
+```
+
+```csharp
+public void MNN.Unity.MNNMemoryComponent.RegisterPeople(MNN.Unity.MNNInteractionIdentity[] people)
 ```
 
 ```csharp
@@ -9731,6 +10071,10 @@ public void MNN.Unity.MNNPresenceComponent.Configure(MNN.Unity.MNNPresenceOption
 ```
 
 Configure on the Unity main thread. An empty allow-list admits nobody; null accepts any qualifying face.
+
+```csharp
+public void MNN.Unity.MNNPresenceComponent.Configure(MNN.Unity.MNNPresenceOptions options, string[] allowedIdentities, string[] blockedIdentities)
+```
 
 ```csharp
 public void MNN.Unity.MNNPresenceComponent.ConfigurePresentation(UnityEngine.CanvasGroup content, UnityEngine.CanvasGroup blackScreen, MNN.Unity.MNNPresenceSleepDisplay sleepDisplay)
@@ -9997,6 +10341,16 @@ public System.Threading.Tasks.Task MNN.Unity.MNNFaceCameraComponent.Completion {
 ```
 
 ```csharp
+public int MNN.Unity.MNNFaceCameraComponent.CurrentDetectionFramesPerSecond { get; }
+```
+
+```csharp
+public MNN.Unity.MNNPresenceObservation? MNN.Unity.MNNFaceCameraComponent.LatestObservation { get; private set; }
+```
+
+Latest completed observation on the main thread; cleared on stop, failure or replacement. Consumers must check CapturedAt before displaying geometry over a live frame.
+
+```csharp
 public bool MNN.Unity.MNNHarnessBackendSetup.AutomaticDetection { get; set; }
 ```
 
@@ -10059,7 +10413,23 @@ public MNN.Unity.MNNPresenceComponent MNN.Unity.MNNInteractionComponent.Presence
 ```
 
 ```csharp
+public bool MNN.Unity.MNNInteractionComponent.UsesVisualSpeech { get; }
+```
+
+```csharp
 public MNN.Unity.MNNVisionContext MNN.Unity.MNNInteractionComponent.VisionContext { get; }
+```
+
+```csharp
+public MNN.Unity.MNNPresenceSnapshot MNN.Unity.MNNInteractionComponent.VoicePresence { get; }
+```
+
+```csharp
+public bool MNN.Unity.MNNMemoryComponent.AutomaticMemory { get; set; }
+```
+
+```csharp
+public MNN.Unity.MNNPersonalMemory MNN.Unity.MNNMemoryComponent.Memory { get; }
 ```
 
 ```csharp
@@ -10173,6 +10543,10 @@ public string MNN.Unity.MNNUnityAudioDeviceBinding.MicrophoneDevice { get; set; 
 ```
 
 ```csharp
+public override System.Exception MNN.Unity.MNNUnityAudioDeviceBinding.MicrophoneFault { get; }
+```
+
+```csharp
 public override MNN.Unity.MNNPcmFormat MNN.Unity.MNNUnityAudioDeviceBinding.OutputFormat { get; }
 ```
 
@@ -10225,6 +10599,10 @@ public float MNN.Unity.MNNUnityMicrophoneCapture.LastBlockRms { get; }
 ```
 
 ```csharp
+public MNN.Unity.MNNMicrophoneMonitor MNN.Unity.MNNUnityMicrophoneCapture.Monitor { get; }
+```
+
+```csharp
 public long MNN.Unity.MNNUnityMicrophoneCapture.OverrunFrames { get; }
 ```
 
@@ -10269,6 +10647,12 @@ class MNN.Unity.MNNInteractionComponent
 ```
 
 Shared capability owner. Applications inject models/capture and supply presentation groups; no application-specific state machine, UI, microphone transport or model-name routing is required.
+
+```csharp
+class MNN.Unity.MNNMemoryComponent
+```
+
+Optional device-local storage owner. Pass Memory to an IMNNConversationMemoryContext; the shared conversation runtime owns model scheduling and cancellation.
 
 ```csharp
 class MNN.Unity.MNNModelLoader
@@ -10583,6 +10967,12 @@ public static bool MNN.Unity.MNNHojoTts.IsComplete(string directory)
 ```csharp
 public static MNN.Unity.MNNHojoTts MNN.Unity.MNNHojoTts.Load(string directory, int threadCount = 4, MNN.Unity.MNNBackendType backendType = MNN.Unity.MNNBackendType.Auto)
 ```
+
+```csharp
+public static string MNN.Unity.MNNHojoTts.NormalizeText(string text, string language = null)
+```
+
+Prepare numeric notation for speech without changing the displayed reply.
 
 ```csharp
 public MNN.Unity.MNNGeneratedAudio MNN.Unity.MNNHojoTts.Synthesize(string text, string voice = null, int seed = 42, float temperature = 0.8, int maximumTokens = 2048, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken), float speed = 1, bool naturalTiming = true)
@@ -15331,6 +15721,30 @@ bool MNN.Unity.IMNNConversationInput.TryAcceptRealtime(int revision, System.Acti
 ```
 
 ```csharp
+MNN.Unity.MNNConversationRecall MNN.Unity.IMNNConversationLongTermMemory.Recall(string personId)
+```
+
+```csharp
+void MNN.Unity.IMNNConversationLongTermMemory.Record(MNN.Unity.MNNConversationRecall recall, string user, string assistant)
+```
+
+```csharp
+void MNN.Unity.IMNNConversationLongTermMemory.ReportFailure(string message)
+```
+
+```csharp
+System.Threading.Tasks.Task MNN.Unity.IMNNConversationLongTermMemory.SummarizeAsync(System.Func<System.Collections.Generic.IReadOnlyList<MNN.Unity.MNNOpenAIMessage>, System.Threading.CancellationToken, System.Threading.Tasks.Task<string>> generate, System.Threading.CancellationToken token)
+```
+
+```csharp
+string MNN.Unity.IMNNConversationMemoryContext.ResolveMemoryPerson(bool voice, float[] audio)
+```
+
+```csharp
+System.Threading.Tasks.Task MNN.Unity.IMNNConversationMemorySummaryProvider.GenerateMemorySummaryAsync(System.Collections.Generic.IReadOnlyList<MNN.Unity.MNNOpenAIMessage> prompt, System.Func<string, System.Threading.Tasks.Task> delta, System.Threading.CancellationToken token)
+```
+
+```csharp
 System.Threading.Tasks.Task MNN.Unity.IMNNConversationProvider.PrepareAsync(System.Threading.CancellationToken token)
 ```
 
@@ -15391,6 +15805,18 @@ void MNN.Unity.IMNNConversationVadProvider.Reset()
 ```
 
 ```csharp
+bool MNN.Unity.IMNNConversationVisualSpeechGate.AllowsRealtimeSpeech(long captureStartedAtTicks)
+```
+
+```csharp
+string MNN.Unity.IMNNConversationVisualSpeechTrack.GetVisualSpeechTrack(long captureStartedAtTicks, string activeTrack, out bool speaking)
+```
+
+```csharp
+System.Threading.Tasks.Task<float[]> MNN.Unity.IMNNConversationVisualSpeechTrack.PrepareVisualVoiceAsync(float[] samples, long captureStartedAtTicks, string track, System.Threading.CancellationToken token)
+```
+
+```csharp
 System.Threading.Tasks.Task MNN.Unity.IMNNConversationVoiceIntentProvider.ClassifyVoiceIntentAsync(System.Collections.Generic.IReadOnlyList<MNN.Unity.MNNOpenAIMessage> prompt, System.Func<string, System.Threading.Tasks.Task> textDelta, System.Threading.CancellationToken token)
 ```
 
@@ -15430,6 +15856,10 @@ System.Threading.Tasks.Task MNN.Unity.IMNNRealtimeSessionRuntime.WaitForInferenc
 
 ```csharp
 System.Threading.Tasks.Task MNN.Unity.IMNNRealtimeSessionRuntime.WaitForQuiescenceAsync()
+```
+
+```csharp
+System.Threading.Tasks.Task<float[]> MNN.Unity.IMNNTimedConversationVoiceInput.PrepareVoiceAsync(float[] samples, long captureStartedAtTicks, System.Threading.CancellationToken token)
 ```
 
 ```csharp
@@ -15482,6 +15912,10 @@ public System.Threading.Tasks.Task MNN.Unity.MNNAgentProvider.GenerateAsync(Syst
 
 ```csharp
 public System.Threading.Tasks.Task MNN.Unity.MNNAgentProvider.GenerateEventResponseAsync(System.Collections.Generic.IReadOnlyList<MNN.Unity.MNNOpenAIMessage> history, MNN.Unity.MNNConversationEvent input, System.Func<string, System.Threading.Tasks.Task> delta, System.Threading.CancellationToken token)
+```
+
+```csharp
+public System.Threading.Tasks.Task MNN.Unity.MNNAgentProvider.GenerateMemorySummaryAsync(System.Collections.Generic.IReadOnlyList<MNN.Unity.MNNOpenAIMessage> prompt, System.Func<string, System.Threading.Tasks.Task> delta, System.Threading.CancellationToken token)
 ```
 
 ```csharp
@@ -15697,6 +16131,12 @@ public MNN.Unity.MNNConversationCommands.MNNConversationCommands(MNN.Unity.MNNCo
 ```
 
 ```csharp
+public System.Threading.Tasks.Task<bool> MNN.Unity.MNNConversationCommands.BeginEnrollmentRecordingAsync()
+```
+
+Uses the same microphone owner and drain protocol without requiring an audio submission provider.
+
+```csharp
 public System.Threading.Tasks.Task<bool> MNN.Unity.MNNConversationCommands.BeginRecordingAsync()
 ```
 
@@ -15707,6 +16147,12 @@ public void MNN.Unity.MNNConversationCommands.CancelPreparation()
 ```csharp
 public void MNN.Unity.MNNConversationCommands.CancelRecording()
 ```
+
+```csharp
+public System.Threading.Tasks.Task<float[]> MNN.Unity.MNNConversationCommands.FinishEnrollmentRecordingAsync()
+```
+
+Returns the drained recording to enrollment only. Never transcribes or submits an AI request.
 
 ```csharp
 public System.Threading.Tasks.Task<string> MNN.Unity.MNNConversationCommands.FinishRecordingAsync(bool transcribeOnly)
@@ -16137,6 +16583,10 @@ public MNN.Unity.MNNConversationProviders MNN.Unity.MNNConversationProviders.Sna
 ```
 
 ```csharp
+public MNN.Unity.MNNConversationRecall.MNNConversationRecall(string scope, string context, long revision = 0)
+```
+
+```csharp
 public MNN.Unity.MNNConversationRecognitionWorker.MNNConversationRecognitionWorker(MNN.Unity.IMNNConversationRecognitionStream stream, int preRollFrames = 8, int maximumAgeMilliseconds = 250)
 ```
 
@@ -16219,7 +16669,7 @@ public System.Threading.Tasks.Task<string> MNN.Unity.MNNConversationRuntime.Assi
 Low-priority generation on the existing model gate. No chat memory, tools or speech events.
 
 ```csharp
-protected void MNN.Unity.MNNConversationRuntime.BeginTurnCandidate()
+protected void MNN.Unity.MNNConversationRuntime.BeginTurnCandidate(string visualTrack = null)
 ```
 
 ```csharp
@@ -16256,6 +16706,10 @@ public static System.Threading.Tasks.Task MNN.Unity.MNNConversationRuntime.Drain
 
 ```csharp
 protected System.Threading.Tasks.Task<MNN.Unity.MNNConversationRuntime.VoiceCandidate> MNN.Unity.MNNConversationRuntime.EvaluateVoiceCandidateAsync(float[] audio, bool silenceExpired, string echo, System.Threading.CancellationToken token)
+```
+
+```csharp
+protected System.Threading.Tasks.Task<MNN.Unity.MNNConversationRuntime.VoiceCandidate> MNN.Unity.MNNConversationRuntime.EvaluateVoiceCandidateAsync(float[] audio, bool silenceExpired, string echo, System.Threading.CancellationToken token, long captureStartedAtTicks, string visualTrack = null, int endpointSilenceSamples = 0)
 ```
 
 ```csharp
@@ -16336,6 +16790,10 @@ protected System.Threading.Tasks.Task MNN.Unity.MNNConversationRuntime.RespondAs
 
 ```csharp
 public System.Threading.Tasks.Task MNN.Unity.MNNConversationRuntime.RestoreContextAsync(MNN.Unity.MNNResponseId response)
+```
+
+```csharp
+public System.Threading.Tasks.Task MNN.Unity.MNNConversationRuntime.RetryMemorySummaryAsync()
 ```
 
 ```csharp
@@ -17181,6 +17639,10 @@ public System.Threading.Tasks.Task MNN.Unity.MNNOpenAIConversationProvider.Gener
 ```
 
 ```csharp
+public System.Threading.Tasks.Task MNN.Unity.MNNOpenAIConversationProvider.GenerateMemorySummaryAsync(System.Collections.Generic.IReadOnlyList<MNN.Unity.MNNOpenAIMessage> prompt, System.Func<string, System.Threading.Tasks.Task> delta, System.Threading.CancellationToken token)
+```
+
+```csharp
 public System.Threading.Tasks.Task MNN.Unity.MNNOpenAIConversationProvider.PrepareAsync(System.Threading.CancellationToken token)
 ```
 
@@ -17210,6 +17672,46 @@ public MNN.Unity.MNNOpenAIMessage.MNNOpenAIMessage(MNN.Unity.MNNChatRole role, s
 
 ```csharp
 public MNN.Unity.MNNOpenAIMessage.MNNOpenAIMessage(float[] audio, int sampleRate)
+```
+
+```csharp
+public MNN.Unity.MNNPersonalMemory.MNNPersonalMemory(string path)
+```
+
+```csharp
+public void MNN.Unity.MNNPersonalMemory.Forget(string personId = null)
+```
+
+```csharp
+public string MNN.Unity.MNNPersonalMemory.PersonMemory(string id)
+```
+
+```csharp
+public string MNN.Unity.MNNPersonalMemory.PersonName(string id)
+```
+
+```csharp
+public int MNN.Unity.MNNPersonalMemory.PersonTurns(string id)
+```
+
+```csharp
+public MNN.Unity.MNNConversationRecall MNN.Unity.MNNPersonalMemory.Recall(string personId)
+```
+
+```csharp
+public void MNN.Unity.MNNPersonalMemory.Record(MNN.Unity.MNNConversationRecall recall, string user, string assistant)
+```
+
+```csharp
+public void MNN.Unity.MNNPersonalMemory.ReportFailure(string message)
+```
+
+```csharp
+public System.Threading.Tasks.Task MNN.Unity.MNNPersonalMemory.SummarizeAsync(System.Func<System.Collections.Generic.IReadOnlyList<MNN.Unity.MNNOpenAIMessage>, System.Threading.CancellationToken, System.Threading.Tasks.Task<string>> generate, System.Threading.CancellationToken token)
+```
+
+```csharp
+public void MNN.Unity.MNNPersonalMemory.UpdatePeople(MNN.Unity.MNNInteractionIdentity[] identities)
 ```
 
 ```csharp
@@ -18293,6 +18795,10 @@ int MNN.Unity.IMNNConversationInput.Revision { get; }
 ```
 
 ```csharp
+MNN.Unity.IMNNConversationLongTermMemory MNN.Unity.IMNNConversationMemoryContext.LongTermMemory { get; }
+```
+
+```csharp
 MNN.Unity.MNNRealtimeCapabilities MNN.Unity.IMNNConversationProvider.Capabilities { get; }
 ```
 
@@ -18322,6 +18828,10 @@ MNN.Unity.MNNConversationSpeechTimings MNN.Unity.IMNNConversationTtsDiagnostics.
 
 ```csharp
 int MNN.Unity.IMNNConversationTtsProvider.SampleRate { get; }
+```
+
+```csharp
+bool MNN.Unity.IMNNConversationVisualSpeechTrack.UsesVisualSpeechTrack { get; }
 ```
 
 ```csharp
@@ -18858,6 +19368,18 @@ public bool MNN.Unity.MNNConversationPorts.SpeakerAudible { get; }
 
 ```csharp
 public int MNN.Unity.MNNConversationProviderCleanup.PendingProviderCount { get; }
+```
+
+```csharp
+public string MNN.Unity.MNNConversationRecall.Context { get; }
+```
+
+```csharp
+public long MNN.Unity.MNNConversationRecall.Revision { get; }
+```
+
+```csharp
+public string MNN.Unity.MNNConversationRecall.Scope { get; }
 ```
 
 ```csharp
@@ -19747,6 +20269,22 @@ public string MNN.Unity.MNNOpenAIMessage.Text { get; }
 ```
 
 ```csharp
+public string MNN.Unity.MNNPersonalMemory.AiMemory { get; }
+```
+
+```csharp
+public bool MNN.Unity.MNNPersonalMemory.Enabled { get; set; }
+```
+
+```csharp
+public int MNN.Unity.MNNPersonalMemory.PendingCount { get; }
+```
+
+```csharp
+public string MNN.Unity.MNNPersonalMemory.Status { get; }
+```
+
+```csharp
 public string MNN.Unity.MNNRealtimeCapabilities.Contract { get; }
 ```
 
@@ -20501,6 +21039,22 @@ interface MNN.Unity.IMNNConversationInput
 ```
 
 ```csharp
+interface MNN.Unity.IMNNConversationLongTermMemory
+```
+
+```csharp
+interface MNN.Unity.IMNNConversationMemoryContext
+```
+
+Application-owned recall. Identity is captured once, before admitting a turn.
+
+```csharp
+interface MNN.Unity.IMNNConversationMemorySummaryProvider
+```
+
+Optional auxiliary generation route. Agent adapters bypass planners, tools and cloud acquisition.
+
+```csharp
 interface MNN.Unity.IMNNConversationProvider
 ```
 
@@ -20573,6 +21127,18 @@ interface MNN.Unity.IMNNConversationVadProvider
 ```
 
 ```csharp
+interface MNN.Unity.IMNNConversationVisualSpeechGate
+```
+
+Optional visual speech admission for automatic input; explicit recordings bypass this gate. Unknown capture time must not be replaced by processing time.
+
+```csharp
+interface MNN.Unity.IMNNConversationVisualSpeechTrack
+```
+
+Optional target-aware admission for conversations with synchronized camera evidence.
+
+```csharp
 interface MNN.Unity.IMNNConversationVoiceIntentProvider
 ```
 
@@ -20587,6 +21153,12 @@ interface MNN.Unity.IMNNRealtimeSessionRuntime
 ```
 
 Owns concrete device/model resources for one session. Implementations must keep native resources alive until WaitForInferenceQuiescenceAsync completes and must not execute device callbacks on the control path. Lifecycle methods run on asynchronous control continuations, not Unity's main thread. Dispatch device and model work to their owners and return without blocking. Do not synchronously wait for a reentrant session operation or await shutdown from a method that shutdown itself must join.
+
+```csharp
+interface MNN.Unity.IMNNTimedConversationVoiceInput
+```
+
+Optional synchronized speech input. Unknown capture time is never replaced with recognition time.
 
 ```csharp
 class MNN.Unity.MNNAgentOptions
@@ -20804,6 +21376,10 @@ class MNN.Unity.MNNConversationProviderRuntime
 
 ```csharp
 class MNN.Unity.MNNConversationProviders
+```
+
+```csharp
+class MNN.Unity.MNNConversationRecall
 ```
 
 ```csharp
@@ -21175,6 +21751,12 @@ readonly struct MNN.Unity.MNNOpenAIMessage
 HTTP multimodal message; borrowed audio must remain immutable until the request completes.
 
 ```csharp
+class MNN.Unity.MNNPersonalMemory
+```
+
+Device-local, single-writer memory. Stable enrollment IDs own portraits and pending turns.
+
+```csharp
 class MNN.Unity.MNNPocketModel
 ```
 
@@ -21277,11 +21859,19 @@ Pinned English Laya structured decisions. One question per forward pass; probabi
 ## Models
 
 ```csharp
+MNN.Unity.MNNAcousticModelTask.AudioVisualSpeech = 6
+```
+
+```csharp
 MNN.Unity.MNNAcousticModelTask.EnglishWakeDetection = 2
 ```
 
 ```csharp
 MNN.Unity.MNNAcousticModelTask.NoiseReduction = 0
+```
+
+```csharp
+MNN.Unity.MNNAcousticModelTask.ReferenceSpeaker = 7
 ```
 
 ```csharp
@@ -23035,6 +23625,12 @@ public static System.Collections.Generic.IReadOnlyList<MNN.Unity.MNNAcousticMode
 ```csharp
 public MNN.Unity.MNNAcousticModelCatalog.Entry.Entry()
 ```
+
+```csharp
+public static bool MNN.Unity.MNNAcousticModelCatalog.SupportsTargetSpeech(MNN.Unity.MNNRemoteModel model, MNN.Unity.MNNAcousticModelTask task)
+```
+
+Supported target adapters are identified by their graph contract, not repository names.
 
 ```csharp
 public MNN.Unity.MNNAcousticModelTask.MNNAcousticModelTask()
@@ -25199,6 +25795,60 @@ Zipformer v1 greedy ASR for the 2023-02-20 bilingual and 2023-02-21 English grap
 ## Vision
 
 ```csharp
+System.Action<float[], double, string> MNN.Unity.IMNNVisualSpeechSource.TargetFaceCaptured
+```
+
+```csharp
+public System.Action<float[], double, string> MNN.Unity.MNNFacePresencePipeline.TargetFaceCaptured
+```
+
+```csharp
+public System.Action<float[], double, string> MNN.Unity.MNNFacePresenceSource.TargetFaceCaptured
+```
+
+```csharp
+public bool MNN.Unity.MNNCameraSettings.automaticQuality
+```
+
+```csharp
+public int MNN.Unity.MNNCameraSettings.detectionFramesPerSecond
+```
+
+```csharp
+public string MNN.Unity.MNNCameraSettings.deviceName
+```
+
+```csharp
+public int MNN.Unity.MNNCameraSettings.framesPerSecond
+```
+
+```csharp
+public int MNN.Unity.MNNCameraSettings.height
+```
+
+```csharp
+public int MNN.Unity.MNNCameraSettings.maximumImageEdge
+```
+
+```csharp
+public bool MNN.Unity.MNNCameraSettings.showPreview
+```
+
+Legacy persisted preference. SiriAI now always previews its active camera in Vision settings.
+
+```csharp
+public int MNN.Unity.MNNCameraSettings.sleepFramesPerSecond
+```
+
+```csharp
+public float MNN.Unity.MNNCameraSettings.startupTimeoutSeconds
+```
+
+```csharp
+public int MNN.Unity.MNNCameraSettings.width
+```
+
+```csharp
 public const string MNN.Unity.MNNImageTaskConfig.FileName = "mnn_image_task.json"
 ```
 
@@ -25255,11 +25905,55 @@ MNN.Unity.MNNImageTaskProfile.UVDoc = 2
 ```
 
 ```csharp
+public bool MNN.Unity.MNNInteractionIdentity.allowed
+```
+
+```csharp
+public string MNN.Unity.MNNInteractionIdentity.displayName
+```
+
+```csharp
+public float[] MNN.Unity.MNNInteractionIdentity.face
+```
+
+```csharp
+public string MNN.Unity.MNNInteractionIdentity.faceModel
+```
+
+```csharp
+public string MNN.Unity.MNNInteractionIdentity.facePreviewPng
+```
+
+```csharp
+public string MNN.Unity.MNNInteractionIdentity.id
+```
+
+```csharp
+public float[] MNN.Unity.MNNInteractionIdentity.voice
+```
+
+```csharp
+public string MNN.Unity.MNNInteractionIdentity.voiceModel
+```
+
+```csharp
 public string[] MNN.Unity.MNNInteractionSettings.allowedIdentities
 ```
 
 ```csharp
+public string MNN.Unity.MNNInteractionSettings.audioVisualDirectory
+```
+
+```csharp
 public bool MNN.Unity.MNNInteractionSettings.audioVisualSpeech
+```
+
+```csharp
+public bool MNN.Unity.MNNInteractionSettings.automaticSpeakerSelection
+```
+
+```csharp
+public MNN.Unity.MNNCameraSettings MNN.Unity.MNNInteractionSettings.camera
 ```
 
 ```csharp
@@ -25279,12 +25973,22 @@ public float MNN.Unity.MNNInteractionSettings.graceSeconds
 ```
 
 ```csharp
+public MNN.Unity.MNNInteractionIdentity[] MNN.Unity.MNNInteractionSettings.identities
+```
+
+```csharp
 public bool MNN.Unity.MNNInteractionSettings.imageContext
 ```
 
 ```csharp
 public string MNN.Unity.MNNInteractionSettings.measuredConfigurationId
 ```
+
+```csharp
+public bool MNN.Unity.MNNInteractionSettings.recognizePeople
+```
+
+Camera preview alone never gates microphone input. Target-specific features retain presence checks.
 
 ```csharp
 public string MNN.Unity.MNNInteractionSettings.recognizerDirectory
@@ -25295,7 +25999,15 @@ public bool MNN.Unity.MNNInteractionSettings.referenceSpeaker
 ```
 
 ```csharp
+public string MNN.Unity.MNNInteractionSettings.referenceSpeakerDirectory
+```
+
+```csharp
 public bool MNN.Unity.MNNInteractionSettings.requireFace
+```
+
+```csharp
+public bool MNN.Unity.MNNInteractionSettings.requirePresenceForVoice
 ```
 
 ```csharp
@@ -25311,7 +26023,19 @@ public float MNN.Unity.MNNInteractionSettings.sleepSeconds
 ```
 
 ```csharp
+public float MNN.Unity.MNNInteractionSettings.targetSpeakerSimilarity
+```
+
+```csharp
+public int MNN.Unity.MNNInteractionSettings.targetThreadCount
+```
+
+```csharp
 public bool MNN.Unity.MNNInteractionSettings.visualPresence
+```
+
+```csharp
+public bool MNN.Unity.MNNInteractionSettings.voiceRecognition
 ```
 
 ```csharp
@@ -25575,6 +26299,28 @@ void MNN.Unity.IMNNPresenceSource.Reset()
 ```
 
 ```csharp
+bool MNN.Unity.IMNNVisualSpeechCaptureSource.CaptureTargetFace(MNN.Unity.MNNRgbImage image, double capturedAt)
+```
+
+```csharp
+public MNN.Unity.MNNCameraSettings.MNNCameraSettings()
+```
+
+```csharp
+public static int MNN.Unity.MNNCameraSettings.SelectDevice(string[] names, bool[] frontFacing, string requested)
+```
+
+Exact saved choice wins; a disconnected explicit choice is not silently replaced.
+
+```csharp
+public MNN.Unity.MNNCameraSettings MNN.Unity.MNNCameraSettings.Snapshot()
+```
+
+```csharp
+public void MNN.Unity.MNNCameraSettings.Validate()
+```
+
+```csharp
 public MNN.Unity.MNNDocumentLayoutResult MNN.Unity.MNNDocumentLayout.Analyze(MNN.Unity.MNNRgbImage image, float scoreThreshold = 0.5, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
 ```
 
@@ -25590,6 +26336,10 @@ public void MNN.Unity.MNNDocumentLayout.Dispose()
 
 ```csharp
 public static MNN.Unity.MNNDocumentLayout MNN.Unity.MNNDocumentLayout.Load(string directory, int threadCount = 4, MNN.Unity.MNNBackendType backendType = MNN.Unity.MNNBackendType.Auto)
+```
+
+```csharp
+public static float MNN.Unity.MNNFaceFacing.Estimate(MNN.Unity.MNNImagePoint[] points)
 ```
 
 ```csharp
@@ -25617,6 +26367,10 @@ public MNN.Unity.MNNFacePresencePipeline.MNNFacePresencePipeline(MNN.Unity.MNNIm
 ```
 
 ```csharp
+public bool MNN.Unity.MNNFacePresencePipeline.CaptureTargetFace(MNN.Unity.MNNRgbImage image, double capturedAt)
+```
+
+```csharp
 public MNN.Unity.MNNPresenceObservation MNN.Unity.MNNFacePresencePipeline.Process(MNN.Unity.MNNRgbImage image, double capturedAt, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))
 ```
 
@@ -25625,8 +26379,18 @@ public void MNN.Unity.MNNFacePresencePipeline.Reset()
 ```
 
 ```csharp
+public bool MNN.Unity.MNNFacePresenceSource.CaptureTargetFace(MNN.Unity.MNNRgbImage image, double capturedAt)
+```
+
+```csharp
 public void MNN.Unity.MNNFacePresenceSource.Dispose()
 ```
+
+```csharp
+public static MNN.Unity.MNNFacePresenceSource MNN.Unity.MNNFacePresenceSource.Load(string detectorDirectory, string recognizerDirectory, MNN.Unity.MNNFaceGallery gallery, MNN.Unity.MNNInteractionSettings settings)
+```
+
+In visual target-speaker mode, prefer recorded, allowed faces in the supplied gallery. A frame without a recognized, allowed face falls back to geometric tracking of unknown faces.
 
 ```csharp
 public static MNN.Unity.MNNFacePresenceSource MNN.Unity.MNNFacePresenceSource.Load(string detectorDirectory, string recognizerDirectory = null, MNN.Unity.MNNFaceGallery gallery = null, int threadCount = 4, MNN.Unity.MNNBackendType backend = MNN.Unity.MNNBackendType.Auto)
@@ -25650,6 +26414,16 @@ public void MNN.Unity.MNNFaceTargetTracker.Reset()
 
 ```csharp
 public int MNN.Unity.MNNFaceTargetTracker.Select(System.Collections.Generic.IReadOnlyList<MNN.Unity.MNNDetection> faces, double capturedAt)
+```
+
+```csharp
+public int MNN.Unity.MNNFaceTargetTracker.Select(System.Collections.Generic.IReadOnlyList<MNN.Unity.MNNDetection> faces, double capturedAt, int imageWidth, int imageHeight)
+```
+
+Face area estimates relative distance; center position and confidence rank prominence. A clearly stronger challenger must persist for 600 ms before taking over a continuous track.
+
+```csharp
+public int MNN.Unity.MNNFaceTargetTracker.Select(System.Collections.Generic.IReadOnlyList<MNN.Unity.MNNDetection> faces, double capturedAt, int imageWidth, int imageHeight, bool protectSpeakingTarget)
 ```
 
 ```csharp
@@ -25717,11 +26491,29 @@ public string MNN.Unity.MNNImageTaskConfig.Resolve(string directory, bool verify
 ```
 
 ```csharp
+public static bool MNN.Unity.MNNImageTaskConfig.TryGetProfile(MNN.Unity.MNNRemoteModel model, out MNN.Unity.MNNImageTaskProfile profile)
+```
+
+Resolves only publisher repositories already supported by the shared image profile table. This describes an adapter; installed graph integrity is checked separately by Resolve.
+
+```csharp
 public MNN.Unity.MNNImageTaskProfile.MNNImageTaskProfile()
 ```
 
 ```csharp
 public MNN.Unity.MNNImageTaskResult.MNNImageTaskResult()
+```
+
+```csharp
+public MNN.Unity.MNNInteractionIdentity.MNNInteractionIdentity()
+```
+
+```csharp
+public MNN.Unity.MNNInteractionIdentity MNN.Unity.MNNInteractionIdentity.Snapshot()
+```
+
+```csharp
+public void MNN.Unity.MNNInteractionIdentity.Validate()
 ```
 
 ```csharp
@@ -25829,6 +26621,14 @@ public System.Threading.Tasks.Task<MNN.Unity.MNNTextRecognition> MNN.Unity.MNNPa
 ```
 
 ```csharp
+public static string MNN.Unity.MNNPersonIdentityMatch.Combine(string face, string voice, bool voiceObserved)
+```
+
+```csharp
+public static string MNN.Unity.MNNPersonIdentityMatch.Voice(MNN.Unity.MNNInteractionIdentity[] people, float[] embedding, float threshold, float margin)
+```
+
+```csharp
 public MNN.Unity.MNNPoseJoint.MNNPoseJoint()
 ```
 
@@ -25841,11 +26641,19 @@ public MNN.Unity.MNNPresenceController.MNNPresenceController(MNN.Unity.MNNPresen
 ```
 
 ```csharp
+public MNN.Unity.MNNPresenceController.MNNPresenceController(MNN.Unity.MNNPresenceOptions options, System.Collections.Generic.IEnumerable<string> allowedIdentities, System.Collections.Generic.IEnumerable<string> blockedIdentities)
+```
+
+```csharp
 public MNN.Unity.MNNPresenceSnapshot MNN.Unity.MNNPresenceController.Observe(MNN.Unity.MNNPresenceObservation observation, double now, bool interactionBusy = false)
 ```
 
 ```csharp
 public MNN.Unity.MNNPresenceSnapshot MNN.Unity.MNNPresenceController.Tick(double now, bool interactionBusy = false)
+```
+
+```csharp
+public MNN.Unity.MNNPresenceDetectionFrame.MNNPresenceDetectionFrame(int width, int height, System.Collections.Generic.IReadOnlyList<MNN.Unity.MNNDetection> detections, int selectedIndex = -1)
 ```
 
 ```csharp
@@ -25861,7 +26669,15 @@ public MNN.Unity.MNNPresenceObservation.MNNPresenceObservation(double capturedAt
 ```
 
 ```csharp
+public MNN.Unity.MNNPresenceObservation.MNNPresenceObservation(double capturedAt, MNN.Unity.MNNPresenceKind kind, string trackId, float confidence, string identity, MNN.Unity.MNNPresenceDetectionFrame detectionFrame)
+```
+
+```csharp
 public static MNN.Unity.MNNPresenceObservation MNN.Unity.MNNPresenceObservation.Absent(double capturedAt)
+```
+
+```csharp
+public static MNN.Unity.MNNPresenceObservation MNN.Unity.MNNPresenceObservation.Absent(double capturedAt, MNN.Unity.MNNPresenceDetectionFrame detectionFrame)
 ```
 
 ```csharp
@@ -25941,6 +26757,38 @@ public string MNN.Unity.MNNYoloV8Config.ResolveGraph(string directory)
 ```
 
 ```csharp
+MNN.Unity.MNNVisualSpeechActivity MNN.Unity.IMNNVisualSpeechActivitySource.Activity { get; }
+```
+
+```csharp
+bool MNN.Unity.IMNNVisualSpeechCaptureSource.WantsTargetFaceFrames { get; }
+```
+
+```csharp
+public int MNN.Unity.MNNCameraSettings.DetectionFramesPerSecond { get; }
+```
+
+```csharp
+public int MNN.Unity.MNNCameraSettings.MaximumImageEdge { get; }
+```
+
+```csharp
+public int MNN.Unity.MNNCameraSettings.RequestedFramesPerSecond { get; }
+```
+
+```csharp
+public int MNN.Unity.MNNCameraSettings.RequestedHeight { get; }
+```
+
+```csharp
+public int MNN.Unity.MNNCameraSettings.RequestedWidth { get; }
+```
+
+```csharp
+public int MNN.Unity.MNNCameraSettings.SleepFramesPerSecond { get; }
+```
+
+```csharp
 public int MNN.Unity.MNNDetection.ClassIndex { get; }
 ```
 
@@ -26001,6 +26849,22 @@ public int MNN.Unity.MNNDocumentRegion.ReadingOrder { get; }
 ```
 
 Model-predicted reading order. Gaps can remain after confidence filtering.
+
+```csharp
+public MNN.Unity.MNNVisualSpeechActivity MNN.Unity.MNNFacePresencePipeline.Activity { get; }
+```
+
+```csharp
+public bool MNN.Unity.MNNFacePresencePipeline.WantsTargetFaceFrames { get; }
+```
+
+```csharp
+public MNN.Unity.MNNVisualSpeechActivity MNN.Unity.MNNFacePresenceSource.Activity { get; }
+```
+
+```csharp
+public bool MNN.Unity.MNNFacePresenceSource.WantsTargetFaceFrames { get; }
+```
 
 ```csharp
 public string MNN.Unity.MNNFaceTargetTracker.TrackId { get; private set; }
@@ -26131,6 +26995,18 @@ public float[] MNN.Unity.MNNImageTaskResult.Vector { get; internal set; }
 ```
 
 ```csharp
+public bool MNN.Unity.MNNInteractionSettings.RequiresPresenceForVoice { get; }
+```
+
+```csharp
+public bool MNN.Unity.MNNInteractionSettings.UsesFaceIdentity { get; }
+```
+
+```csharp
+public bool MNN.Unity.MNNInteractionSettings.UsesVoiceIdentity { get; }
+```
+
+```csharp
 public float MNN.Unity.MNNOcrResult.Confidence { get; }
 ```
 
@@ -26195,11 +27071,31 @@ public MNN.Unity.MNNPresenceSnapshot MNN.Unity.MNNPresenceController.Current { g
 ```
 
 ```csharp
+public System.Collections.Generic.IReadOnlyList<MNN.Unity.MNNDetection> MNN.Unity.MNNPresenceDetectionFrame.Detections { get; }
+```
+
+```csharp
+public int MNN.Unity.MNNPresenceDetectionFrame.Height { get; }
+```
+
+```csharp
+public int MNN.Unity.MNNPresenceDetectionFrame.SelectedIndex { get; }
+```
+
+```csharp
+public int MNN.Unity.MNNPresenceDetectionFrame.Width { get; }
+```
+
+```csharp
 public double MNN.Unity.MNNPresenceObservation.CapturedAt { get; }
 ```
 
 ```csharp
 public float MNN.Unity.MNNPresenceObservation.Confidence { get; }
+```
+
+```csharp
+public MNN.Unity.MNNPresenceDetectionFrame MNN.Unity.MNNPresenceObservation.DetectionFrame { get; }
 ```
 
 ```csharp
@@ -26321,6 +27217,30 @@ interface MNN.Unity.IMNNPresenceSource
 Worker-owned visual detection/recognition task, independent of a model family. Implement with any validated person/face detector and tracker. Never equate a track with an identity.
 
 ```csharp
+interface MNN.Unity.IMNNVisualSpeechActivitySource
+```
+
+Single-owner lip-motion and head-facing evidence on the same clock as target crops.
+
+```csharp
+interface MNN.Unity.IMNNVisualSpeechCaptureSource
+```
+
+Optional fast capture path. Crops the current image using fresh completed target geometry; may run concurrently with Process, without running detection or reading mutable model state.
+
+```csharp
+interface MNN.Unity.IMNNVisualSpeechSource
+```
+
+Real normalized target crops on the same capture clock as presence observations.
+
+```csharp
+class MNN.Unity.MNNCameraSettings
+```
+
+Camera requests are negotiated by the device. Automatic mode balances face detail, capture latency and inference cost; it is not a measured universal accuracy optimum.
+
+```csharp
 class MNN.Unity.MNNDetection
 ```
 
@@ -26345,6 +27265,12 @@ class MNN.Unity.MNNDocumentRegion
 A page region in source-image pixels, with top-left origin.
 
 ```csharp
+class MNN.Unity.MNNFaceFacing
+```
+
+Scale-normalized five-landmark head-facing proxy with a comfortable yaw region. Not eye gaze, calibrated depth or trained 3D pose.
+
+```csharp
 class MNN.Unity.MNNFaceGallery
 ```
 
@@ -26366,7 +27292,7 @@ Owned convenience adapter for the existing SCRFD/MobileFaceNet task APIs. Other 
 class MNN.Unity.MNNFaceTargetTracker
 ```
 
-Single-owner geometric face continuity. Keeps the current face ahead of larger newcomers. Crossing/ambiguous matches invalidate the track. Geometry is not biometric identity.
+Single-owner geometric face continuity. Uses prominence and frame center with a stable, delayed handover. Crossing/ambiguous matches invalidate the track. Geometry is not biometric identity.
 
 ```csharp
 class MNN.Unity.MNNImageDepthResult
@@ -26415,6 +27341,12 @@ class MNN.Unity.MNNImageTaskResult
 Task data, not just a visualization. Alpha has source-image dimensions. Face vectors are unit normalized; recognition expects an aligned 112x112 face. Segmentation classes/confidence and its colored image use source-image dimensions.
 
 ```csharp
+class MNN.Unity.MNNInteractionIdentity
+```
+
+Device-local enrollment. Embeddings are model-specific; an optional bounded PNG thumbnail is stored locally for the management UI; raw recordings are not stored.
+
+```csharp
 class MNN.Unity.MNNInteractionSettings
 ```
 
@@ -26457,6 +27389,12 @@ class MNN.Unity.MNNPaddleTextRecognizer
 PP-OCR CTC recognition of an upright cropped text line using official Interpreter/Tensor calls.
 
 ```csharp
+class MNN.Unity.MNNPersonIdentityMatch
+```
+
+Recognition is independent from admission. Ambiguous or blocked matches never select personal memory.
+
+```csharp
 enum MNN.Unity.MNNPoseJoint
 ```
 
@@ -26479,6 +27417,12 @@ class MNN.Unity.MNNPresenceController
 ```
 
 Single-owner policy, independent of camera, inference, UI and Unity time scale. Observe on new sensor results; Tick even if the camera stalls. Busy means an existing turn, never new admission.
+
+```csharp
+class MNN.Unity.MNNPresenceDetectionFrame
+```
+
+Owned detection geometry in the upright RGB image's top-left pixel coordinates. Carries display evidence only; boxes never grant presence or identity admission.
 
 ```csharp
 enum MNN.Unity.MNNPresenceKind

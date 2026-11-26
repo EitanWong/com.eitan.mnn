@@ -1,0 +1,299 @@
+{
+  "files": [
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Interaction.cs",
+      "before": "9c865d14da8c25c28013138ce881340a9ce5c93f39e4fe4eef06d87d52ab1866",
+      "after": "b08f078ae5691d372d155427ed386657bfee26507b7f0eb9b292884774b7128c"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Memory.cs",
+      "before": null,
+      "after": "997b7aafbcf0fa1800c9f2430fdff127df2224efed455de09395a2003d7be36c"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Memory.cs.meta",
+      "before": null,
+      "after": "7b67d0190c538c1ce663dfdec11c260ba4153960d3c7c9c81de20caceb862972"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.cs",
+      "before": "290f661539d7a3f338b3a675c7cb634ce4fd49f92fb70e3dfa685d42c7c994bc",
+      "after": "5b6a5a9d00cf562418beafe6f83e9dfbf01cb0a7d1a8e4bbbdda31abfb19a27c"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Camera.cs",
+      "before": "6c9a4c058b8c00da1039eef7d5b6e65907436ea1a468de27a077fcd5c2696fdb",
+      "after": "d376bd398a8ddf3d2670d99e5436b86ba56ed76fe917eff9283faa8f5e9f1990"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Diagnostics.cs",
+      "before": "075abb25f8613e102627782c2e9f5ed81ad0afbd3314297cb328e2b1cd85dbce",
+      "after": "88da998b1ef052cedf3e1ca43a0cc4df1e37c131e548d6fb9106c80e9e89c58c"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.IdentityGuide.cs",
+      "before": "ddcd7c4cd2d01c5e82250405454f9e19228e0ebab68c863927fe8d3d40749569",
+      "after": "7f4c5db65a99b07dc6d65b49cb1e79aa3d3794a2dda8074818510bf405db5f1a"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.IdentityManager.cs",
+      "before": "053ab4b6a7b9322539ba9c609f245aa6158aa4f8c579a4ce8eded448609378d7",
+      "after": "be5b219c54c7cd8bd04d8623b248936ed13b4b513f0a3f5de5101f915f657249"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Memory.cs",
+      "before": null,
+      "after": "a7fdaa7694cf7eae376822918b8a77ce0917802ebfe18da2a9d99357c9b703b6"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Memory.cs.meta",
+      "before": null,
+      "after": "264c73184f5469ee2ed6530c6837509d8b57cba43b263240369b4270b3c4c440"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.UI.cs",
+      "before": "67c34ee901160ed99bb25d5498919ef60da36804651da7e77111e129bd72f1b1",
+      "after": "8a3bc127f158a1db356f50e150b97080ee6b8800624402b5e32dd631ccdc7f3f"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.cs",
+      "before": "bc8f1d740e2632534ba0dcc0e86a050b8e946fbb2d51ed21c9e3eef1d687c191",
+      "after": "0ea0e65b4b640d72731e8937a766702eb0a0f7f482f3584266d8c4507f28002e"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/UI/SiriAIActionIcon.cs",
+      "before": "5646be500aa93e445431a3cc80909662ce01ebaefac7b4f2a76974eb4a2e1c27",
+      "after": "bd64c87299b6e3e3f59582f59ee0087689ff44405d2dabac5b4f9d4aec84296a"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Core/Backends/Conversation/SiriAIConversationRuntime.cs",
+      "before": "d8e0031918019baaeea47eaecc6b06457a79e0cd6ed6a0288151c4393997d9ef",
+      "after": "791608e1550a42eb28ef3b99c46df6a2fec64e09da7f737eabc47054beabafd7"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Core/Backends/Conversation/SiriAIHybridProvider.cs",
+      "before": "eba8ed1e400806da32fd9c6885e45c0ad176612921e7cc7c91510dd5160af5e8",
+      "after": "2bca1168d725c9f22cf035d2ff3c1d412b27732432688e274a51046a463811d5"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Core/Backends/Providers/Mnn/SiriAIMnnProviders.cs",
+      "before": "c053a2f81b9e770cb563363fd5f7efd6e96512021224385f640e4e9d6294b311",
+      "after": "3a6c365400e6fca3179552af356bd6cf37ef22033fba68cebed2e4d96443e449"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Core/Backends/Providers/OpenAI/SiriAIOpenAIProvider.cs",
+      "before": "efe467e2a82e08588ed28a9243d68de4ca43bb0605ec14433b74b8425211a01b",
+      "after": "c02d5ab463646062dee15568ba68201532e52364fbfef9a4804c6f310bda0c19"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Core/Conversation/SiriAIChatContext.Memory.cs",
+      "before": null,
+      "after": "6a0fd9ce30e94c07d8cff6f2491f208a1027acdb0c91c76b3b8cb4e0c07764b9"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Core/Conversation/SiriAIChatContext.Memory.cs.meta",
+      "before": null,
+      "after": "c00ec964574858ee38bbc616ddbc2d5d3b6d62c790d34ae696af25faac28dd86"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Core/Conversation/SiriAIChatContext.cs",
+      "before": "389be2b3244d188d65cb7b861951c8c8fa61884b51196e0903c7a2078488981f",
+      "after": "ff21ff268bd1696b8e1dd84ca132c21a1f74e6a72f336256646bdb6ce3ca3210"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Core/Memory.meta",
+      "before": null,
+      "after": "7d0e4d663dabb6adc2d3c0b000d5e156bae10c3576b8a48e4de277cf11f49ebc"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Core/Memory/SiriAIMemory.cs",
+      "before": null,
+      "after": "34d2ac397fe49a4283421e43043d2feddd677305e72f73e2cc156caaade75ae4"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Core/Memory/SiriAIMemory.cs.meta",
+      "before": null,
+      "after": "8ed36420226d7cf5b421b6531aa412d1c4a56869cea21bde7ad57bf9c3663e58"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Core/Presentation/SiriAILocalization.cs",
+      "before": "c0582e407eb5b437a9856cb5216ace3f9405509b73b50406659f4d081e949672",
+      "after": "ed98a389c2b8fef22b63e29401ae4b3a08c395d0d65f5c0bbc3ac44ea140806c"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIMemoryNavigationTests.cs",
+      "before": null,
+      "after": "11768d4fad0248550b47528a050c588321a252a3f71fdc553a0f23be5d1f7c4b"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIMemoryNavigationTests.cs.meta",
+      "before": null,
+      "after": "afb6bce213a30651377cafa37428f66d29eb66173a749734ab0825f758d840c1"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIMemoryPageTests.cs",
+      "before": null,
+      "after": "9049c27e520f9f6216ce3abfaab9ef5d6442f624497815061b12527408949944"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Tests/Editor/Presentation/SiriAIMemoryPageTests.cs.meta",
+      "before": null,
+      "after": "266c7868b2e3f2095f1be47cd09b3fd1e7e0ad53922e1da9739d2f76095e726f"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Runtime/Components/Realtime/MNNMemoryComponent.cs",
+      "before": null,
+      "after": "f31f6b5c7de1a5eccc9dc84ac89f841e6a140719dcc7178b3dca44c29818e2ba"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Runtime/Components/Realtime/MNNMemoryComponent.cs.meta",
+      "before": null,
+      "after": "448bab52c0888b6c422010f8d99b9cd88eb711c5a73bd8e7c6a3ad6224d1ebc6"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Runtime/Core/AudioProcessing/Acoustics/Multimodal/MNNTargetSpeechSession.cs",
+      "before": "ff099907094b23a87ec88c338b53f21ea221aa389ba72535895c332fb91d901a",
+      "after": "6a4c6870f1906607eabeae6557ecaccc59394b495209488e15adb1441e936ee6"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Runtime/Core/Language/Agent/MNNAgentProvider.cs",
+      "before": "366120db0c4f756c812b42b64d60a3cc203df52e8ee9bd4676f298024f4f0928",
+      "after": "dfe04670b753cb5a083bafdbe4cbc8af8256442f6c77dba2300e292f1b50d3ba"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Runtime/Core/Language/Memory.meta",
+      "before": null,
+      "after": "4e1b15decfb52949dd4f44975c980e83d489ccdf11dd0e1589a71e862ab86727"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Runtime/Core/Language/Memory/MNNPersonalMemory.Persistence.cs",
+      "before": null,
+      "after": "3a7a450366e2ad1671ac9e4c22dc6d358ac53f59c7ce23294d4238c6bc956cf4"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Runtime/Core/Language/Memory/MNNPersonalMemory.Persistence.cs.meta",
+      "before": null,
+      "after": "00042f0de946456417ffbd3cd9fe86efc19bc2d0346965849c12c12a9d4f8085"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Runtime/Core/Language/Memory/MNNPersonalMemory.cs",
+      "before": null,
+      "after": "acb143585393bb7fcce11bedf7586958c46ac9e57c048b14d8728d5355685bac"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Runtime/Core/Language/Memory/MNNPersonalMemory.cs.meta",
+      "before": null,
+      "after": "04e1967fe3d5c9213d5e92de475d76e3ba6a15e4488dfeade71ac2b52a01d387"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Runtime/Core/Language/Providers/MNNConversationLocalProviders.cs",
+      "before": "85a4f180bd499e04df771ab295b523dda912dc1ecb582066359efdf040ae2f1c",
+      "after": "277056ab53610855bfcef04e31b31c01a3709ba2ced3f9ecc3cd00f3fe14048a"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Runtime/Core/Language/Realtime/IMNNConversationLongTermMemory.cs",
+      "before": null,
+      "after": "6a44520895597e9e6e888d6dc7046a8005caa220d39cb3a9f1867211abb2555c"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Runtime/Core/Language/Realtime/IMNNConversationLongTermMemory.cs.meta",
+      "before": null,
+      "after": "5f04cad54e689ef614d4aeb0a0d97817edba7426bda82aaffc0a1d4ccfefbc1d"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Runtime/Core/Language/Realtime/MNNConversationRuntime.LongTermMemory.cs",
+      "before": null,
+      "after": "a4e33947a0fbd8c2b211bf57f030ca3777e933d579ee2d7446ccf66d2f117c94"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Runtime/Core/Language/Realtime/MNNConversationRuntime.LongTermMemory.cs.meta",
+      "before": null,
+      "after": "c6cad0eeb7754c36bc2b787c759b9d7100e4547e552396109f5066ce409e2a2b"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Runtime/Core/Language/Realtime/MNNConversationRuntime.Response.cs",
+      "before": "600100bf51245c44e51f97531328f5d6466db22c66865e2d481d977d571be0e5",
+      "after": "61007171fc21225469304f5b096652df501355d4c5868b6ee8ff1fc4b6bf9f2d"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Runtime/Core/Language/Realtime/MNNConversationRuntime.Validation.cs",
+      "before": "c81fc0391ac38949e8410e8fd5560cc42875c606fd0b6cd1a45086c57ad3ead8",
+      "after": "185585633e907d49fb6424d2c6c80f397f461ef82ce82ed28758151230263b2b"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Runtime/Core/Language/Realtime/MNNConversationRuntime.cs",
+      "before": "9a77193a5ddc725dd796f6b990a09091d921378929b3ada89ba9b8af91478932",
+      "after": "39881baaee586d13c8de2b7589b2b5b90e7285727e482b46ffa5ca156f66ee08"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Runtime/Core/Language/Remote/MNNOpenAIConversationProvider.cs",
+      "before": "9c81ec3e913819c5496e106f43f46eb97119bfdcd90039dca4d79a1073a9517f",
+      "after": "e42fa5eefde1f894c3edb0c997a270d825dc151e68a70ed75445aa684ef40907"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Runtime/Core/Vision/Presence/MNNInteractionSettings.cs",
+      "before": "b0af3e36b56159e5864229356a90d594ff8f15484b443825254cadfe027c198e",
+      "after": "6b0909887116d10fdbb9d3c69c1c17f5222e93d4b97a4ebfff6f98c34df446c2"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Runtime/Core/Vision/Presence/MNNPersonIdentityMatch.cs",
+      "before": null,
+      "after": "ce324876e2641191da2ddc1aa1131b1a05d41ea8018f681177090fca662da959"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Runtime/Core/Vision/Presence/MNNPersonIdentityMatch.cs.meta",
+      "before": null,
+      "after": "b44b8c163b2628160db3ff3f62ebd21d28de378b72216806363c95750bcbe744"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Tests/Editor/AudioProcessing/Multimodal/PersonIdentityMatchTests.cs",
+      "before": null,
+      "after": "1c9034cfb25779fba5bac53785e36c513bf065297bf69870ecabf9b7c7a41039"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Tests/Editor/AudioProcessing/Multimodal/PersonIdentityMatchTests.cs.meta",
+      "before": null,
+      "after": "91dfaacf88b0ca2c3e75068947e68203343564f4245b634eb7e999044850a2d3"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Tests/Editor/Integration/Language/NativePersonalMemoryTests.cs",
+      "before": null,
+      "after": "86e693d284394dfe8f30ad2ad85788eb307915118754383ebe9086b4a8483acd"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Tests/Editor/Integration/Language/NativePersonalMemoryTests.cs.meta",
+      "before": null,
+      "after": "2452e273840409aaf7142f4ffcd2770a94e31ecf472a6de64f3b1907f2e1245a"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Tests/Editor/Language/Memory.meta",
+      "before": null,
+      "after": "172668ca53a14c989315769163d42a1dab025316c70ccf28a888ee7eec825b7c"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Tests/Editor/Language/Memory/Fixtures.meta",
+      "before": null,
+      "after": "cbed2304133ed4a11a3f759928d672f3e5db820e3efa67d47343c052f0bb3588"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Tests/Editor/Language/Memory/Fixtures/PersonalMemoryConversation.cs",
+      "before": null,
+      "after": "6c0635249a328fbc5b9c1244f8390f0bfcde9807f9e1c7326e332557420fb61b"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Tests/Editor/Language/Memory/Fixtures/PersonalMemoryConversation.cs.meta",
+      "before": null,
+      "after": "c8a45b7876fa47c106973e532cbe88f75eb4fd1dcc6e92fdbbe02c9fb0516fab"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Tests/Editor/Language/Memory/PersonalMemoryTests.cs",
+      "before": null,
+      "after": "042db94c0b21d09c41afec50f1b3035ec9415acaec765e7aa1d035a684d841ea"
+    },
+    {
+      "path": "Packages/com.eitan.mnn/Tests/Editor/Language/Memory/PersonalMemoryTests.cs.meta",
+      "before": null,
+      "after": "6a3e908e254171aed2b6e31cd7ef76145cf4e15c97505eb1d54869741f12426d"
+    }
+  ]
+}

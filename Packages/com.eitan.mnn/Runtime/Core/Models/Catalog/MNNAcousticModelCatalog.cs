@@ -5,11 +5,19 @@ using System.Linq;
 
 namespace MNN.Unity
 {
-    public enum MNNAcousticModelTask { NoiseReduction, WakeDetection, EnglishWakeDetection, Separation, SpeakerEmbedding, VoiceActivity }
+    public enum MNNAcousticModelTask { NoiseReduction, WakeDetection, EnglishWakeDetection, Separation, SpeakerEmbedding, VoiceActivity, AudioVisualSpeech, ReferenceSpeaker }
 
     /// <summary>Discovers structurally complete local acoustic exports, without loading models or claiming inference validation.</summary>
     public static class MNNAcousticModelCatalog
     {
+        /// <summary>Supported target adapters are identified by their graph contract, not repository names.</summary>
+        public static bool SupportsTargetSpeech(MNNRemoteModel model, MNNAcousticModelTask task)
+        {
+            string[] graphs = task == MNNAcousticModelTask.AudioVisualSpeech
+                ? new[] { "av_convtasnet_audio_fp32.mnn", "av_convtasnet_visual_fp32.mnn" }
+                : task == MNNAcousticModelTask.ReferenceSpeaker ? new[] { "spexplus_audio_fp32.mnn", "spexplus_reference_fp32.mnn" } : Array.Empty<string>();
+            return graphs.Length > 0 && graphs.All(graph => model?.mnnFiles?.Contains(graph) == true);
+        }
         public sealed class Entry
         {
             public string Directory { get; internal set; }
@@ -27,6 +35,10 @@ namespace MNN.Unity
                 Add(results, directory, MNNAcousticModelTask.Separation, MNNSpeechSeparator.ProfileFile(directory), MNNAcousticModelFiles.Separation);
                 Add(results, directory, MNNAcousticModelTask.SpeakerEmbedding, MNNSpeakerEncoder.ProfileFile(directory), MNNAcousticModelFiles.Speaker);
                 Add(results, directory, MNNAcousticModelTask.VoiceActivity, MNNVoiceActivityDetector.ProfileFile(directory), MNNAcousticModelFiles.Vad);
+                Add(results, directory, MNNAcousticModelTask.AudioVisualSpeech, MNNAvConvTasNetConfig.FileName,
+                    path => { var config = MNNAvConvTasNetConfig.Read(path); return new[] { config.visual_graph, config.audio_graph }; });
+                Add(results, directory, MNNAcousticModelTask.ReferenceSpeaker, MNNSpExPlusConfig.FileName,
+                    path => { var config = MNNSpExPlusConfig.Read(path); return new[] { config.reference_graph, config.audio_graph }; });
             }
             return results.AsReadOnly();
         }

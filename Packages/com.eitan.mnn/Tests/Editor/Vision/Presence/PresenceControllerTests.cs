@@ -5,6 +5,14 @@ namespace MNN.Unity.Tests
 {
     public sealed class PresenceControllerTests
     {
+        [Test]
+        public void BlockedFaceCannotEnterEvenWhenUnknownFacesAreAllowed()
+        {
+            var gate = new MNNPresenceController(new MNNPresenceOptions(confirmationSeconds: 0), null, new[] { "blocked" });
+            Assert.False(gate.Observe(Face(1, identity: "blocked"), 1).CanStartInteraction);
+            Assert.True(gate.Observe(Face(2, track: "b"), 2).CanStartInteraction);
+            Assert.False(gate.Observe(Face(3, track: "c", identity: "blocked"), 3).CanStartInteraction);
+        }
         private static MNNPresenceObservation Face(double time, string track = "a", string identity = null) =>
             new MNNPresenceObservation(time, MNNPresenceKind.Face, track, .9f, identity);
 

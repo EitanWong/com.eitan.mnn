@@ -280,3 +280,7 @@ SiriAI仅引用包能力并提供应用配置、UI和设备装配，不再保存
 它不依赖 SiriAI、不加载前台模型、不自动安装或启动第三方工具。
 SiriAI 仅负责本地/远程选择、凭据输入、目录选择与连接后的应用装配。
 使用方法、部署与验证范围见 [Harness 后端接入](HarnessBackendSetup.md)。
+
+## 人员长期记忆
+
+`Runtime/Core/Language/Memory` 拥有 `MNNPersonalMemory` 的人物画像、AI 自身记忆、持久队列、总结协议和遗忘；`Runtime/Core/Language/Realtime` 拥有可选记忆上下文与模型调度。`Runtime/Components/Realtime/MNNMemoryComponent` 提供应用可选的存储组件。SiriAI 仅保留兼容适配器、身份装配和记忆设置页，不保存底层实现副本。用法与限制见[人员长期记忆](PersonalMemory.md)。

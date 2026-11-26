@@ -146,7 +146,7 @@ namespace MNN.Unity
         // an explicit model-speech request is checked separately by MNNLlm's waveform ABI/capability gate.
         internal static MNNModelCapabilities OmniPreparationCapabilities => MNNModelCapabilities.AudioInput;
 
-        private sealed class Language : Provider, IMNNConversationTextAssistanceProvider, IMNNConversationSpeechModelProvider, IMNNConversationVoiceIntentProvider, IMNNConversationRequestPlanner
+        private sealed class Language : Provider, IMNNConversationMemorySummaryProvider, IMNNConversationTextAssistanceProvider, IMNNConversationSpeechModelProvider, IMNNConversationVoiceIntentProvider, IMNNConversationRequestPlanner
         {
             protected override string ReadBackend()
             {
@@ -213,6 +213,9 @@ namespace MNN.Unity
             public async Task PlanRequestAsync(IReadOnlyList<MNNOpenAIMessage> prompt,
                 Func<string, Task> textDelta, CancellationToken token) =>
                 await GenerateCoreAsync(prompt, null, 16000, textDelta, false, token, 1024).ConfigureAwait(false);
+            public async Task GenerateMemorySummaryAsync(IReadOnlyList<MNNOpenAIMessage> prompt,
+                Func<string, Task> delta, CancellationToken token) =>
+                await GenerateCoreAsync(prompt, null, 16000, delta, false, token, 1536).ConfigureAwait(false);
             public async Task GenerateAssistanceAsync(MNNConversationTextTask task, IReadOnlyList<MNNOpenAIMessage> prompt,
                 Func<string, Task> textDelta, CancellationToken token) =>
                 await GenerateCoreAsync(prompt, null, 16000, textDelta, false, token,

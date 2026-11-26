@@ -5,6 +5,27 @@ using System.Threading.Tasks;
 
 namespace MNN.Unity
 {
+    /// <summary>Optional synchronized speech input. Unknown capture time is never replaced with recognition time.</summary>
+    public interface IMNNTimedConversationVoiceInput
+    {
+        Task<float[]> PrepareVoiceAsync(float[] samples, long captureStartedAtTicks, CancellationToken token);
+    }
+
+    /// <summary>Optional visual speech admission for automatic input; explicit recordings bypass this gate.
+    /// Unknown capture time must not be replaced by processing time.</summary>
+    public interface IMNNConversationVisualSpeechGate
+    {
+        bool AllowsRealtimeSpeech(long captureStartedAtTicks);
+    }
+
+    /// <summary>Optional target-aware admission for conversations with synchronized camera evidence.</summary>
+    public interface IMNNConversationVisualSpeechTrack
+    {
+        bool UsesVisualSpeechTrack { get; }
+        string GetVisualSpeechTrack(long captureStartedAtTicks, string activeTrack, out bool speaking);
+        Task<float[]> PrepareVisualVoiceAsync(float[] samples, long captureStartedAtTicks, string track, CancellationToken token);
+    }
+
     public interface IMNNConversationContext
     {
         IMNNAudioCaptureSource Capture { get; }

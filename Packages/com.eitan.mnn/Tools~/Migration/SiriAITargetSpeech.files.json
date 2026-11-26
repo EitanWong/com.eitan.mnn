@@ -1,0 +1,44 @@
+{
+  "files": [
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/SiriAIAcousticProcessing.cs",
+      "before": "4259a25df02e395523cb8be52e55deea69eeb3b02f9514f196336fbededfd0f3",
+      "after": "605413905195fb0087820dd34b665660e72cde69bcfc0cc1c8cf637d1c563ee7"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Interaction.cs",
+      "before": "1bab6ea00b7b67ab7d2bb28a01db7e78ff5041018c9952a168f2c5fa5119adb6",
+      "after": "f10a7df27bb8605aee13945578b677a4bc1101bb0bef7a64426a026ca5c012d1"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Resources.cs",
+      "before": "98d70fb0a3940c1bdb4b6b72b3221d850da843b8c0ff0094ad2cf8f9a4fcdd66",
+      "after": "2855a2e99a683c7aaf106a54423cd25be0d13e755846cae666939f8e2d0c5eeb"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.TargetSpeech.cs",
+      "before": null,
+      "after": "85346f05b5b09e84210aba9b36d6049f213c3907fe5aaa327376b79dc978b83d"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.TargetSpeech.cs.meta",
+      "before": null,
+      "after": "bd1b78b4b56475b0f1519b34154d95935c05bb99e30a86052e88fa2594047922"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.cs",
+      "before": "1171054829c7f7856253d9b42c62df5e501a5e040169af65d4a621dc471ab92b",
+      "after": "cdbb9c2e89b0e90d666a0f2b3c14237683a7ec636da774bde218af5feeba73e6"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Core/Backends/Conversation/SiriAIConversationRuntime.cs",
+      "before": "3f07f03c2f42e1579c2ae164095b845ce81b81d217117ab4ef441446d3370e7f",
+      "after": "53ce05fc0c4e2ab3b0480d5e4e442d6a952503ce1d0aa68c1caaba3dfd05a779"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Core/Conversation/SiriAIChatContext.cs",
+      "before": "4cd2b804f6a2d8bfd097dc6ccda61cb34561c71484f53580c135839e0c980e40",
+      "after": "ad0bd87dd558934268aff966b77b1dcc06b01abb5337d5e65af50c1b14d7a201"
+    }
+  ]
+}

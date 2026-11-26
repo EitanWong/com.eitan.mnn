@@ -36,6 +36,7 @@ namespace MNN.Unity
         public MNNRealtimeOutputPipeline Output => _output;
         public MNNEchoCancellationWorker Echo => _echo;
         public Exception Fault => Volatile.Read(ref _fault) ?? _echo?.Fault ?? _binding.Fault;
+        public Exception MicrophoneFault { get; private set; }
         public bool CanInterruptSpeech => IsReady && Fault == null && (BackendEchoHealth.Healthy || _echo?.Healthy == true);
         public int? EchoDelayMilliseconds => _echo?.Healthy == true ? _echo.DelayMilliseconds : (int?)null;
         public double PresentationTailMilliseconds => _presentationTailMilliseconds;
@@ -79,9 +80,20 @@ namespace MNN.Unity
                 _binding.SetCaptureEnabled(false);
                 if (_binding.OpensPlaybackFirst) BindOutput(default, 0);
                 _inputOwned = true;
-                _binding.StartCapture((format, capacity) => { if (!_binding.OpensPlaybackFirst) BindOutput(format, capacity); });
-                await WaitUntilAsync(() => _binding.ReadState().Capturing && _binding.Capture.CaptureFormat.SampleRate != 0,
-                    _options.CaptureWarmupSeconds, "Microphone did not produce a capture buffer.", token);
+                bool negotiationFailed = false;
+                try
+                {
+                    _binding.StartCapture((format, capacity) =>
+                    {
+                        try { if (!_binding.OpensPlaybackFirst) BindOutput(format, capacity); }
+                        catch { negotiationFailed = true; throw; }
+                    });
+                    await WaitUntilAsync(() => _binding.ReadState().Capturing && _binding.Capture.CaptureFormat.SampleRate != 0,
+                        _options.CaptureWarmupSeconds, "Microphone did not produce a capture buffer.", token);
+                }
+                catch (Exception error) when (!negotiationFailed && !(error is OperationCanceledException) &&
+                    !(error is UnauthorizedAccessException) && (_binding.Fault == null || _binding.MicrophoneFault != null))
+                { throw new MNNMicrophoneUnavailableException("Could not acquire the microphone input.", error); }
                 var capture = _binding.Capture;
                 if (_output == null || !_output.Format.Equals(_binding.OutputFormat)) BindOutput(capture.CaptureFormat, capture.MaximumCaptureSamples);
                 await StartEchoProcessingAsync();

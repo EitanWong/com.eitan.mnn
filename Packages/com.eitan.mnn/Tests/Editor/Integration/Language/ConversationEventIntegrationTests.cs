@@ -26,10 +26,6 @@ namespace MNN.Unity.Tests
 
             bool chinese = scenario == "chinese";
             string total = scenario == "other-total" ? "913" : "206";
-            string objective = "Read request.json in this isolated workspace. Calculate department totals. " +
-                "Write actual-result.json with nonce, grand_total, record_count and input_sha256. " +
-                "Final response: a short English report including the exact input nonce and verified grand total. " +
-                "Only read/write this isolated workspace; do not change input or configuration. Do not delegate. The report write is authorized.";
             string result = "Current: request.json / I will calculate the department totals and verify the unchanged input.\n" +
                 "For nonce 99ca090988da4c7d823b761bc5249f98, the verified grand total is " + total +
                 " across 4 records. Saved actual-result.json; the input is unchanged.";

@@ -110,6 +110,8 @@ namespace MNN.Unity
                 char current = _pending[i];
                 if (!IsSentencePunctuation(current))
                     continue;
+                if (IsNumericSeparator(i))
+                    continue;
                 if (current == '.' && IsNonTerminalPeriod(i))
                     continue;
 
@@ -130,6 +132,14 @@ namespace MNN.Unity
                     return end;
             }
             return -1;
+        }
+
+        private bool IsNumericSeparator(int index)
+        {
+            if (index < 1 || !char.IsDigit(_pending[index - 1]) ||
+                ".．,，:：".IndexOf(_pending[index]) < 0) return false;
+            // A numeric separator at the delta edge is unresolved until its next digit arrives.
+            return index + 1 == _pending.Length || char.IsDigit(_pending[index + 1]);
         }
 
         private bool IsNonTerminalPeriod(int index)

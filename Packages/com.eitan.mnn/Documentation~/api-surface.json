@@ -2956,6 +2956,48 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "AudioProcessing",
+    "Id": "F:MNN.Unity.MNNMicrophoneMonitor.FreshSeconds",
+    "Signature": "public const double MNN.Unity.MNNMicrophoneMonitor.FreshSeconds = 1",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "F:MNN.Unity.MNNMicrophoneMonitor.PointCount",
+    "Signature": "public const int MNN.Unity.MNNMicrophoneMonitor.PointCount = 64",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "F:MNN.Unity.MNNMicrophoneSnapshot.AgeSeconds",
+    "Signature": "public readonly double MNN.Unity.MNNMicrophoneSnapshot.AgeSeconds",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "F:MNN.Unity.MNNMicrophoneSnapshot.Frames",
+    "Signature": "public readonly long MNN.Unity.MNNMicrophoneSnapshot.Frames",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "F:MNN.Unity.MNNMicrophoneSnapshot.Peak",
+    "Signature": "public readonly float MNN.Unity.MNNMicrophoneSnapshot.Peak",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "F:MNN.Unity.MNNMicrophoneSnapshot.Rms",
+    "Signature": "public readonly float MNN.Unity.MNNMicrophoneSnapshot.Rms",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
     "Id": "F:MNN.Unity.MNNMossFormer2Config.FileName",
     "Signature": "public const string MNN.Unity.MNNMossFormer2Config.FileName = \u0022mnn_mossformer2_ss.json\u0022",
     "Summary": ""
@@ -4965,6 +5007,41 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "AudioProcessing",
+    "Id": "F:MNN.Unity.MNNVisualSpeechActivityState.FacingAway",
+    "Signature": "MNN.Unity.MNNVisualSpeechActivityState.FacingAway = 1",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "F:MNN.Unity.MNNVisualSpeechActivityState.MouthNotVisible",
+    "Signature": "MNN.Unity.MNNVisualSpeechActivityState.MouthNotVisible = 4",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "F:MNN.Unity.MNNVisualSpeechActivityState.Quiet",
+    "Signature": "MNN.Unity.MNNVisualSpeechActivityState.Quiet = 2",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "F:MNN.Unity.MNNVisualSpeechActivityState.Speaking",
+    "Signature": "MNN.Unity.MNNVisualSpeechActivityState.Speaking = 3",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "F:MNN.Unity.MNNVisualSpeechActivityState.WaitingForVideo",
+    "Signature": "MNN.Unity.MNNVisualSpeechActivityState.WaitingForVideo = 0",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
     "Id": "F:MNN.Unity.MNNWeSpeakerModelConfig.FileName",
     "Signature": "public const string MNN.Unity.MNNWeSpeakerModelConfig.FileName = \u0022mnn_wespeaker.json\u0022",
     "Summary": ""
@@ -5170,6 +5247,41 @@
     "Domain": "AudioProcessing",
     "Id": "M:MNN.Unity.IMNNTargetSpeechExtractor.Supports(MNN.Unity.MNNMultimodalSpeechInput)",
     "Signature": "bool MNN.Unity.IMNNTargetSpeechExtractor.Supports(MNN.Unity.MNNMultimodalSpeechInput input)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.IMNNTargetSpeechModels.Encode(System.Single[],System.Threading.CancellationToken)",
+    "Signature": "float[] MNN.Unity.IMNNTargetSpeechModels.Encode(float[] audio, System.Threading.CancellationToken token)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.IMNNTargetSpeechModels.EnrollReference(System.Single[],System.Threading.CancellationToken)",
+    "Signature": "void MNN.Unity.IMNNTargetSpeechModels.EnrollReference(float[] target, System.Threading.CancellationToken token)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.IMNNTargetSpeechModels.ExtractReference(System.Single[],System.Threading.CancellationToken)",
+    "Signature": "float[] MNN.Unity.IMNNTargetSpeechModels.ExtractReference(float[] audio, System.Threading.CancellationToken token)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.IMNNTargetSpeechModels.ExtractVisual(System.Single[],MNN.Unity.MNNVisualSpeechFrames,System.Threading.CancellationToken)",
+    "Signature": "float[] MNN.Unity.IMNNTargetSpeechModels.ExtractVisual(float[] audio, MNN.Unity.MNNVisualSpeechFrames frames, System.Threading.CancellationToken token)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.IMNNTargetSpeechModels.Separate(System.Single[],System.Threading.CancellationToken)",
+    "Signature": "float[][] MNN.Unity.IMNNTargetSpeechModels.Separate(float[] audio, System.Threading.CancellationToken token)",
     "Summary": ""
   },
   {
@@ -7191,6 +7303,83 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNMicrophoneFallback.#ctor",
+    "Signature": "public MNN.Unity.MNNMicrophoneFallback.MNNMicrophoneFallback()",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNMicrophoneFallback.Failed(System.String,System.Double)",
+    "Signature": "public void MNN.Unity.MNNMicrophoneFallback.Failed(string device, double now)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNMicrophoneFallback.Select(System.String,System.String[],System.Double)",
+    "Signature": "public string MNN.Unity.MNNMicrophoneFallback.Select(string preferred, string[] available, double now)",
+    "Summary": "Returns null while every input is absent or cooling down; caller re-enumerates later."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNMicrophoneMonitor.#ctor",
+    "Signature": "public MNN.Unity.MNNMicrophoneMonitor.MNNMicrophoneMonitor()",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNMicrophoneMonitor.Publish(System.ReadOnlySpan{System.Single},System.Int32,System.Int64)",
+    "Signature": "public void MNN.Unity.MNNMicrophoneMonitor.Publish(System.ReadOnlySpan\u003Cfloat\u003E samples, int channels, long nowTicks)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNMicrophoneMonitor.Publish(System.Single[],System.Int32,System.Int32,System.Int32,System.Int64)",
+    "Signature": "public void MNN.Unity.MNNMicrophoneMonitor.Publish(float[] samples, int offset, int count, int channels, long nowTicks)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNMicrophoneMonitor.Read(System.Single[],System.Int64)",
+    "Signature": "public MNN.Unity.MNNMicrophoneSnapshot MNN.Unity.MNNMicrophoneMonitor.Read(float[] waveform, long nowTicks)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNMicrophoneMonitor.Reset",
+    "Signature": "public void MNN.Unity.MNNMicrophoneMonitor.Reset()",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNMicrophoneSnapshot.#ctor",
+    "Signature": "public MNN.Unity.MNNMicrophoneSnapshot.MNNMicrophoneSnapshot()",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNMicrophoneSnapshot.#ctor(System.Int64,System.Double,System.Single,System.Single)",
+    "Signature": "public MNN.Unity.MNNMicrophoneSnapshot.MNNMicrophoneSnapshot(long frames, double ageSeconds, float rms, float peak)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNMicrophoneUnavailableException.#ctor(System.String,System.Exception)",
+    "Signature": "public MNN.Unity.MNNMicrophoneUnavailableException.MNNMicrophoneUnavailableException(string message, System.Exception inner)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
     "Id": "M:MNN.Unity.MNNMossFormer2Config.#ctor",
     "Signature": "public MNN.Unity.MNNMossFormer2Config.MNNMossFormer2Config()",
     "Summary": ""
@@ -8199,6 +8388,13 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNRealtimeModelInputBuffer.TryWrite(System.Single[],System.Int32,MNN.Unity.MNNRealtimeVadUpdate,System.Boolean,System.Int64)",
+    "Signature": "public bool MNN.Unity.MNNRealtimeModelInputBuffer.TryWrite(float[] frame, int offset, MNN.Unity.MNNRealtimeVadUpdate vad, bool discontinuity, long captureStartedAtTicks)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
     "Id": "M:MNN.Unity.MNNRealtimeModelInputBuffer.WaitForData(System.TimeSpan)",
     "Signature": "public bool MNN.Unity.MNNRealtimeModelInputBuffer.WaitForData(System.TimeSpan timeout)",
     "Summary": "Waits for the single model consumer to receive available input. Writes coalesce into one wake signal; always drain with TryRead until it returns false. Availability does not imply freshness; only TryRead evaluates age. Stop producers and consumers before disposing."
@@ -8327,6 +8523,13 @@
     "Domain": "AudioProcessing",
     "Id": "M:MNN.Unity.MNNRealtimeUtteranceBuffer.Append(System.Single[],System.Boolean,System.Boolean)",
     "Signature": "public void MNN.Unity.MNNRealtimeUtteranceBuffer.Append(float[] frame, bool speech, bool discontinuity = false)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNRealtimeUtteranceBuffer.Append(System.Single[],System.Boolean,System.Boolean,System.Int64)",
+    "Signature": "public void MNN.Unity.MNNRealtimeUtteranceBuffer.Append(float[] frame, bool speech, bool discontinuity, long captureStartedAtTicks)",
     "Summary": ""
   },
   {
@@ -9123,6 +9326,69 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNTargetSpeechSession.#ctor(MNN.Unity.MNNInteractionSettings,MNN.Unity.MNNAcousticSettings,MNN.Unity.IMNNTargetSpeechModels)",
+    "Signature": "public MNN.Unity.MNNTargetSpeechSession.MNNTargetSpeechSession(MNN.Unity.MNNInteractionSettings settings, MNN.Unity.MNNAcousticSettings acoustics, MNN.Unity.IMNNTargetSpeechModels models)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNTargetSpeechSession.CaptureTargetIdentityAsync(System.Threading.CancellationToken)",
+    "Signature": "public System.Threading.Tasks.Task\u003Cfloat[]\u003E MNN.Unity.MNNTargetSpeechSession.CaptureTargetIdentityAsync(System.Threading.CancellationToken token = default(System.Threading.CancellationToken))",
+    "Summary": "Copy the fixed target identity before replacing an input device; never exports raw speech."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNTargetSpeechSession.Dispose",
+    "Signature": "public void MNN.Unity.MNNTargetSpeechSession.Dispose()",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNTargetSpeechSession.IsVoiceAllowedAsync(System.Single[],System.Threading.CancellationToken)",
+    "Signature": "public System.Threading.Tasks.Task\u003Cbool\u003E MNN.Unity.MNNTargetSpeechSession.IsVoiceAllowedAsync(float[] samples, System.Threading.CancellationToken token)",
+    "Summary": "Apply voice access rules to an explicit recording without requiring a timed camera track."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNTargetSpeechSession.Load(System.String,MNN.Unity.MNNInteractionSettings,MNN.Unity.MNNAcousticSettings,System.Threading.CancellationToken)",
+    "Signature": "public static MNN.Unity.MNNTargetSpeechSession MNN.Unity.MNNTargetSpeechSession.Load(string root, MNN.Unity.MNNInteractionSettings settings, MNN.Unity.MNNAcousticSettings acoustics, System.Threading.CancellationToken token = default(System.Threading.CancellationToken))",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNTargetSpeechSession.PrepareVoiceAsync(System.Single[],System.Int64,System.String,System.Threading.CancellationToken)",
+    "Signature": "public System.Threading.Tasks.Task\u003Cfloat[]\u003E MNN.Unity.MNNTargetSpeechSession.PrepareVoiceAsync(float[] samples, long captureStartedAtTicks, string track, System.Threading.CancellationToken token)",
+    "Summary": "Capture start is a current-process Stopwatch timestamp. Zero/unknown timing cannot qualify visual input. The caller has already applied presence admission. No Unity APIs run on this worker."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNTargetSpeechSession.RecognizePersonAsync(System.Single[],System.Threading.CancellationToken)",
+    "Signature": "public System.Threading.Tasks.Task\u003Cstring\u003E MNN.Unity.MNNTargetSpeechSession.RecognizePersonAsync(float[] samples, System.Threading.CancellationToken token)",
+    "Summary": "Recognize this isolated utterance, never the session\u0027s cached target anchor."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNTargetSpeechSession.ReleaseAsync",
+    "Signature": "public System.Threading.Tasks.Task MNN.Unity.MNNTargetSpeechSession.ReleaseAsync()",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNTargetSpeechSession.RestoreTargetIdentityAsync(System.Single[],System.Threading.CancellationToken)",
+    "Signature": "public System.Threading.Tasks.Task MNN.Unity.MNNTargetSpeechSession.RestoreTargetIdentityAsync(float[] identity, System.Threading.CancellationToken token = default(System.Threading.CancellationToken))",
+    "Summary": "Restore before starting new input. Reference extraction is re-enrolled from the first matching isolated voice."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
     "Id": "M:MNN.Unity.MNNTenTurnDetector.Dispose",
     "Signature": "public void MNN.Unity.MNNTenTurnDetector.Dispose()",
     "Summary": ""
@@ -9321,6 +9587,97 @@
     "Domain": "AudioProcessing",
     "Id": "M:MNN.Unity.MNNVbxEmbedding.Similarity(System.Single[],System.Single[])",
     "Signature": "public static float MNN.Unity.MNNVbxEmbedding.Similarity(float[] left, float[] right)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNVisualSpeechActivity.#ctor",
+    "Signature": "public MNN.Unity.MNNVisualSpeechActivity.MNNVisualSpeechActivity()",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNVisualSpeechActivity.Clear",
+    "Signature": "public void MNN.Unity.MNNVisualSpeechActivity.Clear()",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNVisualSpeechActivity.GetState(System.Double)",
+    "Signature": "public MNN.Unity.MNNVisualSpeechActivityState MNN.Unity.MNNVisualSpeechActivity.GetState(double audioCapturedAt)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNVisualSpeechActivity.GetState(System.Double,System.String,System.Boolean)",
+    "Signature": "public MNN.Unity.MNNVisualSpeechActivityState MNN.Unity.MNNVisualSpeechActivity.GetState(double audioCapturedAt, string expectedTrack, bool requireFacing = true)",
+    "Summary": "Atomically match the presence-confirmed track to the mouth-motion history."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNVisualSpeechActivity.Observe(System.Single[],System.Double,System.String)",
+    "Signature": "public void MNN.Unity.MNNVisualSpeechActivity.Observe(float[] crop, double capturedAt, string track)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNVisualSpeechActivity.ObserveFacing(System.Single,System.Double,System.String)",
+    "Signature": "public void MNN.Unity.MNNVisualSpeechActivity.ObserveFacing(float confidence, double capturedAt, string track)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNVisualSpeechActivity.ObserveFacing(System.Single,System.Double,System.String,System.Boolean)",
+    "Signature": "public void MNN.Unity.MNNVisualSpeechActivity.ObserveFacing(float confidence, double capturedAt, string track, bool mouthInFrame)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNVisualSpeechActivity.TryGetState(System.Double,System.String,System.Boolean,MNN.Unity.MNNVisualSpeechActivityState@)",
+    "Signature": "public bool MNN.Unity.MNNVisualSpeechActivity.TryGetState(double audioCapturedAt, string expectedTrack, bool requireFacing, out MNN.Unity.MNNVisualSpeechActivityState state)",
+    "Summary": "False means there is no fresh geometry for the expected track, not permission for audio fallback."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNVisualSpeechActivityState.#ctor",
+    "Signature": "public MNN.Unity.MNNVisualSpeechActivityState.MNNVisualSpeechActivityState()",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNVisualSpeechBuffer.#ctor(System.Int32)",
+    "Signature": "public MNN.Unity.MNNVisualSpeechBuffer.MNNVisualSpeechBuffer(int capacity = 800)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNVisualSpeechBuffer.Add(System.Single[],System.Double,System.String)",
+    "Signature": "public void MNN.Unity.MNNVisualSpeechBuffer.Add(float[] normalizedCrop, double capturedAt, string track)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNVisualSpeechBuffer.Clear",
+    "Signature": "public void MNN.Unity.MNNVisualSpeechBuffer.Clear()",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "M:MNN.Unity.MNNVisualSpeechBuffer.Read(System.Double,System.Int32,System.String)",
+    "Signature": "public MNN.Unity.MNNVisualSpeechFrames MNN.Unity.MNNVisualSpeechBuffer.Read(double startedAt, int samples, string track)",
     "Summary": ""
   },
   {
@@ -10726,6 +11083,13 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "AudioProcessing",
+    "Id": "P:MNN.Unity.MNNMicrophoneSnapshot.IsFresh",
+    "Signature": "public bool MNN.Unity.MNNMicrophoneSnapshot.IsFresh { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
     "Id": "P:MNN.Unity.MNNMossFormer2Se.Backend",
     "Signature": "public MNN.Unity.MNNBackendType MNN.Unity.MNNMossFormer2Se.Backend { get; }",
     "Summary": ""
@@ -11069,6 +11433,13 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "AudioProcessing",
+    "Id": "P:MNN.Unity.MNNRealtimeCapturePort.Microphone",
+    "Signature": "public MNN.Unity.MNNMicrophoneMonitor MNN.Unity.MNNRealtimeCapturePort.Microphone { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
     "Id": "P:MNN.Unity.MNNRealtimeClockSynchronizer.CaptureDriftPpm",
     "Signature": "public double MNN.Unity.MNNRealtimeClockSynchronizer.CaptureDriftPpm { get; }",
     "Summary": ""
@@ -11134,6 +11505,13 @@
     "Domain": "AudioProcessing",
     "Id": "P:MNN.Unity.MNNRealtimeDeviceBinding.Fault",
     "Signature": "public virtual System.Exception MNN.Unity.MNNRealtimeDeviceBinding.Fault { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "P:MNN.Unity.MNNRealtimeDeviceBinding.MicrophoneFault",
+    "Signature": "public virtual System.Exception MNN.Unity.MNNRealtimeDeviceBinding.MicrophoneFault { get; }",
     "Summary": ""
   },
   {
@@ -11251,6 +11629,13 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "AudioProcessing",
+    "Id": "P:MNN.Unity.MNNRealtimeDeviceSession.MicrophoneFault",
+    "Signature": "public System.Exception MNN.Unity.MNNRealtimeDeviceSession.MicrophoneFault { get; private set; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
     "Id": "P:MNN.Unity.MNNRealtimeDeviceSession.Output",
     "Signature": "public MNN.Unity.MNNRealtimeOutputPipeline MNN.Unity.MNNRealtimeDeviceSession.Output { get; }",
     "Summary": ""
@@ -11317,6 +11702,13 @@
     "Id": "P:MNN.Unity.MNNRealtimeModelInputBuffer.MaximumQueueAge",
     "Signature": "public System.TimeSpan MNN.Unity.MNNRealtimeModelInputBuffer.MaximumQueueAge { get; }",
     "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "P:MNN.Unity.MNNRealtimeModelInputInfo.CaptureStartedAtTicks",
+    "Signature": "public long MNN.Unity.MNNRealtimeModelInputInfo.CaptureStartedAtTicks { get; }",
+    "Summary": "Estimated first-sample capture time in Stopwatch ticks; zero means unavailable."
   },
   {
     "Assembly": "MNN.Unity",
@@ -11491,6 +11883,13 @@
     "Domain": "AudioProcessing",
     "Id": "P:MNN.Unity.MNNRealtimePlayback.UnderrunFrames",
     "Signature": "public long MNN.Unity.MNNRealtimePlayback.UnderrunFrames { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "P:MNN.Unity.MNNRealtimeUtteranceBuffer.CaptureStartedAtTicks",
+    "Signature": "public long MNN.Unity.MNNRealtimeUtteranceBuffer.CaptureStartedAtTicks { get; private set; }",
     "Summary": ""
   },
   {
@@ -12000,6 +12399,20 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "AudioProcessing",
+    "Id": "P:MNN.Unity.MNNTargetSpeechSession.Diagnostics",
+    "Signature": "public string MNN.Unity.MNNTargetSpeechSession.Diagnostics { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "P:MNN.Unity.MNNTargetSpeechSession.VisualFrames",
+    "Signature": "public MNN.Unity.MNNVisualSpeechBuffer MNN.Unity.MNNTargetSpeechSession.VisualFrames { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
     "Id": "P:MNN.Unity.MNNTenTurnDetector.Backend",
     "Signature": "public MNN.Unity.MNNBackendType MNN.Unity.MNNTenTurnDetector.Backend { get; }",
     "Summary": ""
@@ -12409,6 +12822,13 @@
     "Id": "T:MNN.Unity.IMNNTargetSpeechExtractor",
     "Signature": "interface MNN.Unity.IMNNTargetSpeechExtractor",
     "Summary": "Borrowed, worker-owned target extraction model. Supports checks frame shape/rate and required conditioning. Implementations may use vision, reference voice, or other validated target evidence."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "T:MNN.Unity.IMNNTargetSpeechModels",
+    "Signature": "interface MNN.Unity.IMNNTargetSpeechModels",
+    "Summary": "One worker\u0027s loaded target models. Enrollment consumes isolated target speech, never a mixture."
   },
   {
     "Assembly": "MNN.Unity",
@@ -13050,6 +13470,34 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "AudioProcessing",
+    "Id": "T:MNN.Unity.MNNMicrophoneFallback",
+    "Signature": "class MNN.Unity.MNNMicrophoneFallback",
+    "Summary": "Control-thread input retry order. Silence is deliberately not a failure signal."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "T:MNN.Unity.MNNMicrophoneMonitor",
+    "Signature": "class MNN.Unity.MNNMicrophoneMonitor",
+    "Summary": "One capture writer and independent UI readers; never consumes the inference queue."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "T:MNN.Unity.MNNMicrophoneSnapshot",
+    "Signature": "readonly struct MNN.Unity.MNNMicrophoneSnapshot",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "T:MNN.Unity.MNNMicrophoneUnavailableException",
+    "Signature": "class MNN.Unity.MNNMicrophoneUnavailableException",
+    "Summary": "Capture acquisition failed; distinct from permission, model, output and cleanup errors."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
     "Id": "T:MNN.Unity.MNNMossFormer2Config",
     "Signature": "class MNN.Unity.MNNMossFormer2Config",
     "Summary": ""
@@ -13304,7 +13752,7 @@
     "Domain": "AudioProcessing",
     "Id": "T:MNN.Unity.MNNRealtimeUtteranceBuffer",
     "Signature": "class MNN.Unity.MNNRealtimeUtteranceBuffer",
-    "Summary": "Single input-owner endpoint buffer. Fixed memory, configurable pre-roll, independent speech/silence budgets. Silence produces a candidate, not a semantic decision. Resume/gaps invalidate candidate revisions. Capacity rounds up to a whole 32 ms frame; consume/reset a full buffer before appending again."
+    "Summary": "Single input-owner endpoint buffer. Fixed memory, configurable pre-roll, independent speech/silence budgets. Silence produces a candidate, not a semantic decision. Resume/gaps invalidate candidate revisions. Capacity rounds up to a whole 32 ms frame. A full candidate retains PCM while further silence advances its endpoint clock; new speech requires consuming/resetting it."
   },
   {
     "Assembly": "MNN.Unity",
@@ -13575,6 +14023,13 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "AudioProcessing",
+    "Id": "T:MNN.Unity.MNNTargetSpeechSession",
+    "Signature": "class MNN.Unity.MNNTargetSpeechSession",
+    "Summary": "One serialized utterance worker, bounded model windows and a stable target within each turn. Visual extraction takes priority; reference extraction and separation are fallbacks, not repeated cascades."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
     "Id": "T:MNN.Unity.MNNTenTurnDetector",
     "Signature": "class MNN.Unity.MNNTenTurnDetector",
     "Summary": "TEN 7B transcript classification. Only finished ends a turn; wait never does."
@@ -13641,6 +14096,27 @@
     "Id": "T:MNN.Unity.MNNVbxEmbedding",
     "Signature": "class MNN.Unity.MNNVbxEmbedding",
     "Summary": "Author VBx ResNet101 direct utterance entry, returning the original raw 256-dimensional x-vector."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "T:MNN.Unity.MNNVisualSpeechActivity",
+    "Signature": "class MNN.Unity.MNNVisualSpeechActivity",
+    "Summary": "Timestamped visual VAD evidence for one automatically selected face. Mouth changes must exceed registered upper-face and cheek motion; uniform lighting shifts do not count. Thresholds are conservative heuristics, not a calibrated lip-reading/3D-pose model."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "T:MNN.Unity.MNNVisualSpeechActivityState",
+    "Signature": "enum MNN.Unity.MNNVisualSpeechActivityState",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "AudioProcessing",
+    "Id": "T:MNN.Unity.MNNVisualSpeechBuffer",
+    "Signature": "class MNN.Unity.MNNVisualSpeechBuffer",
+    "Summary": "Bounded history of real target crops. Only short gaps bracketed by the same track are resampled."
   },
   {
     "Assembly": "MNN.Unity",
@@ -15290,6 +15766,13 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Components",
+    "Id": "M:MNN.Unity.MNNFaceCameraComponent.Configure(MNN.Unity.MNNCameraSettings)",
+    "Signature": "public void MNN.Unity.MNNFaceCameraComponent.Configure(MNN.Unity.MNNCameraSettings settings)",
+    "Summary": "Apply bounded analysis polling independently of the negotiated camera capture rate."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Components",
     "Id": "M:MNN.Unity.MNNFaceCameraComponent.StartTracking(UnityEngine.WebCamTexture,MNN.Unity.IMNNPresenceSource)",
     "Signature": "public void MNN.Unity.MNNFaceCameraComponent.StartTracking(UnityEngine.WebCamTexture camera, MNN.Unity.IMNNPresenceSource pipeline)",
     "Summary": "Main thread only. Does not request permissions, start the camera, load or dispose models."
@@ -15430,6 +15913,27 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Components",
+    "Id": "M:MNN.Unity.MNNInteractionComponent.ConfigureTargetSpeech(MNN.Unity.MNNTargetSpeechSession)",
+    "Signature": "public void MNN.Unity.MNNInteractionComponent.ConfigureTargetSpeech(MNN.Unity.MNNTargetSpeechSession session)",
+    "Summary": "Attach a fully loaded caller-owned target session before capture starts. Stop workers before releasing it."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Components",
+    "Id": "M:MNN.Unity.MNNInteractionComponent.PrepareVoiceAsync(System.Single[],System.Int64,System.String,System.Threading.CancellationToken)",
+    "Signature": "public System.Threading.Tasks.Task\u003Cfloat[]\u003E MNN.Unity.MNNInteractionComponent.PrepareVoiceAsync(float[] samples, long captureStartedAtTicks, string admittedTrack, System.Threading.CancellationToken token)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Components",
+    "Id": "M:MNN.Unity.MNNInteractionComponent.PrepareVoiceAsync(System.Single[],System.Int64,System.Threading.CancellationToken)",
+    "Signature": "public System.Threading.Tasks.Task\u003Cfloat[]\u003E MNN.Unity.MNNInteractionComponent.PrepareVoiceAsync(float[] samples, long captureStartedAtTicks, System.Threading.CancellationToken token)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Components",
     "Id": "M:MNN.Unity.MNNInteractionComponent.PrepareVoiceAsync(System.Single[],System.Threading.CancellationToken)",
     "Signature": "public System.Threading.Tasks.Task\u003Cfloat[]\u003E MNN.Unity.MNNInteractionComponent.PrepareVoiceAsync(float[] samples, System.Threading.CancellationToken token)",
     "Summary": "Recognition-worker entry. Null rejects a turn before ASR; a missing enabled provider is an error."
@@ -15453,6 +15957,34 @@
     "Domain": "Components",
     "Id": "M:MNN.Unity.MNNInteractionComponent.StopCameraAsync",
     "Signature": "public System.Threading.Tasks.Task MNN.Unity.MNNInteractionComponent.StopCameraAsync()",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Components",
+    "Id": "M:MNN.Unity.MNNMemoryComponent.#ctor",
+    "Signature": "public MNN.Unity.MNNMemoryComponent.MNNMemoryComponent()",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Components",
+    "Id": "M:MNN.Unity.MNNMemoryComponent.ForgetAll",
+    "Signature": "public void MNN.Unity.MNNMemoryComponent.ForgetAll()",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Components",
+    "Id": "M:MNN.Unity.MNNMemoryComponent.ForgetPerson(System.String)",
+    "Signature": "public void MNN.Unity.MNNMemoryComponent.ForgetPerson(string id)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Components",
+    "Id": "M:MNN.Unity.MNNMemoryComponent.RegisterPeople(MNN.Unity.MNNInteractionIdentity[])",
+    "Signature": "public void MNN.Unity.MNNMemoryComponent.RegisterPeople(MNN.Unity.MNNInteractionIdentity[] people)",
     "Summary": ""
   },
   {
@@ -15622,6 +16154,13 @@
     "Id": "M:MNN.Unity.MNNPresenceComponent.Configure(MNN.Unity.MNNPresenceOptions,System.String[])",
     "Signature": "public void MNN.Unity.MNNPresenceComponent.Configure(MNN.Unity.MNNPresenceOptions options, string[] allowedIdentities = null)",
     "Summary": "Configure on the Unity main thread. An empty allow-list admits nobody; null accepts any qualifying face."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Components",
+    "Id": "M:MNN.Unity.MNNPresenceComponent.Configure(MNN.Unity.MNNPresenceOptions,System.String[],System.String[])",
+    "Signature": "public void MNN.Unity.MNNPresenceComponent.Configure(MNN.Unity.MNNPresenceOptions options, string[] allowedIdentities, string[] blockedIdentities)",
+    "Summary": ""
   },
   {
     "Assembly": "MNN.Unity",
@@ -16023,6 +16562,20 @@
     "Summary": ""
   },
   {
+    "Assembly": "MNN.Unity",
+    "Domain": "Components",
+    "Id": "P:MNN.Unity.MNNFaceCameraComponent.CurrentDetectionFramesPerSecond",
+    "Signature": "public int MNN.Unity.MNNFaceCameraComponent.CurrentDetectionFramesPerSecond { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Components",
+    "Id": "P:MNN.Unity.MNNFaceCameraComponent.LatestObservation",
+    "Signature": "public MNN.Unity.MNNPresenceObservation? MNN.Unity.MNNFaceCameraComponent.LatestObservation { get; private set; }",
+    "Summary": "Latest completed observation on the main thread; cleared on stop, failure or replacement. Consumers must check CapturedAt before displaying geometry over a live frame."
+  },
+  {
     "Assembly": "MNN.Unity.Harnesses.Components",
     "Domain": "Components",
     "Id": "P:MNN.Unity.MNNHarnessBackendSetup.AutomaticDetection",
@@ -16123,8 +16676,36 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Components",
+    "Id": "P:MNN.Unity.MNNInteractionComponent.UsesVisualSpeech",
+    "Signature": "public bool MNN.Unity.MNNInteractionComponent.UsesVisualSpeech { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Components",
     "Id": "P:MNN.Unity.MNNInteractionComponent.VisionContext",
     "Signature": "public MNN.Unity.MNNVisionContext MNN.Unity.MNNInteractionComponent.VisionContext { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Components",
+    "Id": "P:MNN.Unity.MNNInteractionComponent.VoicePresence",
+    "Signature": "public MNN.Unity.MNNPresenceSnapshot MNN.Unity.MNNInteractionComponent.VoicePresence { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Components",
+    "Id": "P:MNN.Unity.MNNMemoryComponent.AutomaticMemory",
+    "Signature": "public bool MNN.Unity.MNNMemoryComponent.AutomaticMemory { get; set; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Components",
+    "Id": "P:MNN.Unity.MNNMemoryComponent.Memory",
+    "Signature": "public MNN.Unity.MNNPersonalMemory MNN.Unity.MNNMemoryComponent.Memory { get; }",
     "Summary": ""
   },
   {
@@ -16312,6 +16893,13 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Components",
+    "Id": "P:MNN.Unity.MNNUnityAudioDeviceBinding.MicrophoneFault",
+    "Signature": "public override System.Exception MNN.Unity.MNNUnityAudioDeviceBinding.MicrophoneFault { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Components",
     "Id": "P:MNN.Unity.MNNUnityAudioDeviceBinding.OutputFormat",
     "Signature": "public override MNN.Unity.MNNPcmFormat MNN.Unity.MNNUnityAudioDeviceBinding.OutputFormat { get; }",
     "Summary": ""
@@ -16403,6 +16991,13 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Components",
+    "Id": "P:MNN.Unity.MNNUnityMicrophoneCapture.Monitor",
+    "Signature": "public MNN.Unity.MNNMicrophoneMonitor MNN.Unity.MNNUnityMicrophoneCapture.Monitor { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Components",
     "Id": "P:MNN.Unity.MNNUnityMicrophoneCapture.OverrunFrames",
     "Signature": "public long MNN.Unity.MNNUnityMicrophoneCapture.OverrunFrames { get; }",
     "Summary": ""
@@ -16462,6 +17057,13 @@
     "Id": "T:MNN.Unity.MNNInteractionComponent",
     "Signature": "class MNN.Unity.MNNInteractionComponent",
     "Summary": "Shared capability owner. Applications inject models/capture and supply presentation groups; no application-specific state machine, UI, microphone transport or model-name routing is required."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Components",
+    "Id": "T:MNN.Unity.MNNMemoryComponent",
+    "Signature": "class MNN.Unity.MNNMemoryComponent",
+    "Summary": "Optional device-local storage owner. Pass Memory to an IMNNConversationMemoryContext; the shared conversation runtime owns model scheduling and cancellation."
   },
   {
     "Assembly": "MNN.Unity",
@@ -16952,6 +17554,13 @@
     "Id": "M:MNN.Unity.MNNHojoTts.Load(System.String,System.Int32,MNN.Unity.MNNBackendType)",
     "Signature": "public static MNN.Unity.MNNHojoTts MNN.Unity.MNNHojoTts.Load(string directory, int threadCount = 4, MNN.Unity.MNNBackendType backendType = MNN.Unity.MNNBackendType.Auto)",
     "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Generation",
+    "Id": "M:MNN.Unity.MNNHojoTts.NormalizeText(System.String,System.String)",
+    "Signature": "public static string MNN.Unity.MNNHojoTts.NormalizeText(string text, string language = null)",
+    "Summary": "Prepare numeric notation for speech without changing the displayed reply."
   },
   {
     "Assembly": "MNN.Unity",
@@ -24642,6 +25251,48 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Language",
+    "Id": "M:MNN.Unity.IMNNConversationLongTermMemory.Recall(System.String)",
+    "Signature": "MNN.Unity.MNNConversationRecall MNN.Unity.IMNNConversationLongTermMemory.Recall(string personId)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "M:MNN.Unity.IMNNConversationLongTermMemory.Record(MNN.Unity.MNNConversationRecall,System.String,System.String)",
+    "Signature": "void MNN.Unity.IMNNConversationLongTermMemory.Record(MNN.Unity.MNNConversationRecall recall, string user, string assistant)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "M:MNN.Unity.IMNNConversationLongTermMemory.ReportFailure(System.String)",
+    "Signature": "void MNN.Unity.IMNNConversationLongTermMemory.ReportFailure(string message)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "M:MNN.Unity.IMNNConversationLongTermMemory.SummarizeAsync(System.Func{System.Collections.Generic.IReadOnlyList{MNN.Unity.MNNOpenAIMessage},System.Threading.CancellationToken,System.Threading.Tasks.Task{System.String}},System.Threading.CancellationToken)",
+    "Signature": "System.Threading.Tasks.Task MNN.Unity.IMNNConversationLongTermMemory.SummarizeAsync(System.Func\u003CSystem.Collections.Generic.IReadOnlyList\u003CMNN.Unity.MNNOpenAIMessage\u003E, System.Threading.CancellationToken, System.Threading.Tasks.Task\u003Cstring\u003E\u003E generate, System.Threading.CancellationToken token)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "M:MNN.Unity.IMNNConversationMemoryContext.ResolveMemoryPerson(System.Boolean,System.Single[])",
+    "Signature": "string MNN.Unity.IMNNConversationMemoryContext.ResolveMemoryPerson(bool voice, float[] audio)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "M:MNN.Unity.IMNNConversationMemorySummaryProvider.GenerateMemorySummaryAsync(System.Collections.Generic.IReadOnlyList{MNN.Unity.MNNOpenAIMessage},System.Func{System.String,System.Threading.Tasks.Task},System.Threading.CancellationToken)",
+    "Signature": "System.Threading.Tasks.Task MNN.Unity.IMNNConversationMemorySummaryProvider.GenerateMemorySummaryAsync(System.Collections.Generic.IReadOnlyList\u003CMNN.Unity.MNNOpenAIMessage\u003E prompt, System.Func\u003Cstring, System.Threading.Tasks.Task\u003E delta, System.Threading.CancellationToken token)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
     "Id": "M:MNN.Unity.IMNNConversationProvider.PrepareAsync(System.Threading.CancellationToken)",
     "Signature": "System.Threading.Tasks.Task MNN.Unity.IMNNConversationProvider.PrepareAsync(System.Threading.CancellationToken token)",
     "Summary": ""
@@ -24747,6 +25398,27 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Language",
+    "Id": "M:MNN.Unity.IMNNConversationVisualSpeechGate.AllowsRealtimeSpeech(System.Int64)",
+    "Signature": "bool MNN.Unity.IMNNConversationVisualSpeechGate.AllowsRealtimeSpeech(long captureStartedAtTicks)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "M:MNN.Unity.IMNNConversationVisualSpeechTrack.GetVisualSpeechTrack(System.Int64,System.String,System.Boolean@)",
+    "Signature": "string MNN.Unity.IMNNConversationVisualSpeechTrack.GetVisualSpeechTrack(long captureStartedAtTicks, string activeTrack, out bool speaking)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "M:MNN.Unity.IMNNConversationVisualSpeechTrack.PrepareVisualVoiceAsync(System.Single[],System.Int64,System.String,System.Threading.CancellationToken)",
+    "Signature": "System.Threading.Tasks.Task\u003Cfloat[]\u003E MNN.Unity.IMNNConversationVisualSpeechTrack.PrepareVisualVoiceAsync(float[] samples, long captureStartedAtTicks, string track, System.Threading.CancellationToken token)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
     "Id": "M:MNN.Unity.IMNNConversationVoiceIntentProvider.ClassifyVoiceIntentAsync(System.Collections.Generic.IReadOnlyList{MNN.Unity.MNNOpenAIMessage},System.Func{System.String,System.Threading.Tasks.Task},System.Threading.CancellationToken)",
     "Signature": "System.Threading.Tasks.Task MNN.Unity.IMNNConversationVoiceIntentProvider.ClassifyVoiceIntentAsync(System.Collections.Generic.IReadOnlyList\u003CMNN.Unity.MNNOpenAIMessage\u003E prompt, System.Func\u003Cstring, System.Threading.Tasks.Task\u003E textDelta, System.Threading.CancellationToken token)",
     "Summary": ""
@@ -24812,6 +25484,13 @@
     "Domain": "Language",
     "Id": "M:MNN.Unity.IMNNRealtimeSessionRuntime.WaitForQuiescenceAsync",
     "Signature": "System.Threading.Tasks.Task MNN.Unity.IMNNRealtimeSessionRuntime.WaitForQuiescenceAsync()",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "M:MNN.Unity.IMNNTimedConversationVoiceInput.PrepareVoiceAsync(System.Single[],System.Int64,System.Threading.CancellationToken)",
+    "Signature": "System.Threading.Tasks.Task\u003Cfloat[]\u003E MNN.Unity.IMNNTimedConversationVoiceInput.PrepareVoiceAsync(float[] samples, long captureStartedAtTicks, System.Threading.CancellationToken token)",
     "Summary": ""
   },
   {
@@ -24903,6 +25582,13 @@
     "Domain": "Language",
     "Id": "M:MNN.Unity.MNNAgentProvider.GenerateEventResponseAsync(System.Collections.Generic.IReadOnlyList{MNN.Unity.MNNOpenAIMessage},MNN.Unity.MNNConversationEvent,System.Func{System.String,System.Threading.Tasks.Task},System.Threading.CancellationToken)",
     "Signature": "public System.Threading.Tasks.Task MNN.Unity.MNNAgentProvider.GenerateEventResponseAsync(System.Collections.Generic.IReadOnlyList\u003CMNN.Unity.MNNOpenAIMessage\u003E history, MNN.Unity.MNNConversationEvent input, System.Func\u003Cstring, System.Threading.Tasks.Task\u003E delta, System.Threading.CancellationToken token)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "M:MNN.Unity.MNNAgentProvider.GenerateMemorySummaryAsync(System.Collections.Generic.IReadOnlyList{MNN.Unity.MNNOpenAIMessage},System.Func{System.String,System.Threading.Tasks.Task},System.Threading.CancellationToken)",
+    "Signature": "public System.Threading.Tasks.Task MNN.Unity.MNNAgentProvider.GenerateMemorySummaryAsync(System.Collections.Generic.IReadOnlyList\u003CMNN.Unity.MNNOpenAIMessage\u003E prompt, System.Func\u003Cstring, System.Threading.Tasks.Task\u003E delta, System.Threading.CancellationToken token)",
     "Summary": ""
   },
   {
@@ -25258,6 +25944,13 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Language",
+    "Id": "M:MNN.Unity.MNNConversationCommands.BeginEnrollmentRecordingAsync",
+    "Signature": "public System.Threading.Tasks.Task\u003Cbool\u003E MNN.Unity.MNNConversationCommands.BeginEnrollmentRecordingAsync()",
+    "Summary": "Uses the same microphone owner and drain protocol without requiring an audio submission provider."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
     "Id": "M:MNN.Unity.MNNConversationCommands.BeginRecordingAsync",
     "Signature": "public System.Threading.Tasks.Task\u003Cbool\u003E MNN.Unity.MNNConversationCommands.BeginRecordingAsync()",
     "Summary": ""
@@ -25275,6 +25968,13 @@
     "Id": "M:MNN.Unity.MNNConversationCommands.CancelRecording",
     "Signature": "public void MNN.Unity.MNNConversationCommands.CancelRecording()",
     "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "M:MNN.Unity.MNNConversationCommands.FinishEnrollmentRecordingAsync",
+    "Signature": "public System.Threading.Tasks.Task\u003Cfloat[]\u003E MNN.Unity.MNNConversationCommands.FinishEnrollmentRecordingAsync()",
+    "Summary": "Returns the drained recording to enrollment only. Never transcribes or submits an AI request."
   },
   {
     "Assembly": "MNN.Unity",
@@ -25993,6 +26693,13 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Language",
+    "Id": "M:MNN.Unity.MNNConversationRecall.#ctor(System.String,System.String,System.Int64)",
+    "Signature": "public MNN.Unity.MNNConversationRecall.MNNConversationRecall(string scope, string context, long revision = 0)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
     "Id": "M:MNN.Unity.MNNConversationRecognitionWorker.#ctor(MNN.Unity.IMNNConversationRecognitionStream,System.Int32,System.Int32)",
     "Signature": "public MNN.Unity.MNNConversationRecognitionWorker.MNNConversationRecognitionWorker(MNN.Unity.IMNNConversationRecognitionStream stream, int preRollFrames = 8, int maximumAgeMilliseconds = 250)",
     "Summary": ""
@@ -26126,8 +26833,8 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Language",
-    "Id": "M:MNN.Unity.MNNConversationRuntime.BeginTurnCandidate",
-    "Signature": "protected void MNN.Unity.MNNConversationRuntime.BeginTurnCandidate()",
+    "Id": "M:MNN.Unity.MNNConversationRuntime.BeginTurnCandidate(System.String)",
+    "Signature": "protected void MNN.Unity.MNNConversationRuntime.BeginTurnCandidate(string visualTrack = null)",
     "Summary": ""
   },
   {
@@ -26191,6 +26898,13 @@
     "Domain": "Language",
     "Id": "M:MNN.Unity.MNNConversationRuntime.EvaluateVoiceCandidateAsync(System.Single[],System.Boolean,System.String,System.Threading.CancellationToken)",
     "Signature": "protected System.Threading.Tasks.Task\u003CMNN.Unity.MNNConversationRuntime.VoiceCandidate\u003E MNN.Unity.MNNConversationRuntime.EvaluateVoiceCandidateAsync(float[] audio, bool silenceExpired, string echo, System.Threading.CancellationToken token)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "M:MNN.Unity.MNNConversationRuntime.EvaluateVoiceCandidateAsync(System.Single[],System.Boolean,System.String,System.Threading.CancellationToken,System.Int64,System.String,System.Int32)",
+    "Signature": "protected System.Threading.Tasks.Task\u003CMNN.Unity.MNNConversationRuntime.VoiceCandidate\u003E MNN.Unity.MNNConversationRuntime.EvaluateVoiceCandidateAsync(float[] audio, bool silenceExpired, string echo, System.Threading.CancellationToken token, long captureStartedAtTicks, string visualTrack = null, int endpointSilenceSamples = 0)",
     "Summary": ""
   },
   {
@@ -26331,6 +27045,13 @@
     "Domain": "Language",
     "Id": "M:MNN.Unity.MNNConversationRuntime.RestoreContextAsync(MNN.Unity.MNNResponseId)",
     "Signature": "public System.Threading.Tasks.Task MNN.Unity.MNNConversationRuntime.RestoreContextAsync(MNN.Unity.MNNResponseId response)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "M:MNN.Unity.MNNConversationRuntime.RetryMemorySummaryAsync",
+    "Signature": "public System.Threading.Tasks.Task MNN.Unity.MNNConversationRuntime.RetryMemorySummaryAsync()",
     "Summary": ""
   },
   {
@@ -27687,6 +28408,13 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Language",
+    "Id": "M:MNN.Unity.MNNOpenAIConversationProvider.GenerateMemorySummaryAsync(System.Collections.Generic.IReadOnlyList{MNN.Unity.MNNOpenAIMessage},System.Func{System.String,System.Threading.Tasks.Task},System.Threading.CancellationToken)",
+    "Signature": "public System.Threading.Tasks.Task MNN.Unity.MNNOpenAIConversationProvider.GenerateMemorySummaryAsync(System.Collections.Generic.IReadOnlyList\u003CMNN.Unity.MNNOpenAIMessage\u003E prompt, System.Func\u003Cstring, System.Threading.Tasks.Task\u003E delta, System.Threading.CancellationToken token)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
     "Id": "M:MNN.Unity.MNNOpenAIConversationProvider.PrepareAsync(System.Threading.CancellationToken)",
     "Signature": "public System.Threading.Tasks.Task MNN.Unity.MNNOpenAIConversationProvider.PrepareAsync(System.Threading.CancellationToken token)",
     "Summary": ""
@@ -27738,6 +28466,76 @@
     "Domain": "Language",
     "Id": "M:MNN.Unity.MNNOpenAIMessage.#ctor(System.Single[],System.Int32)",
     "Signature": "public MNN.Unity.MNNOpenAIMessage.MNNOpenAIMessage(float[] audio, int sampleRate)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "M:MNN.Unity.MNNPersonalMemory.#ctor(System.String)",
+    "Signature": "public MNN.Unity.MNNPersonalMemory.MNNPersonalMemory(string path)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "M:MNN.Unity.MNNPersonalMemory.Forget(System.String)",
+    "Signature": "public void MNN.Unity.MNNPersonalMemory.Forget(string personId = null)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "M:MNN.Unity.MNNPersonalMemory.PersonMemory(System.String)",
+    "Signature": "public string MNN.Unity.MNNPersonalMemory.PersonMemory(string id)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "M:MNN.Unity.MNNPersonalMemory.PersonName(System.String)",
+    "Signature": "public string MNN.Unity.MNNPersonalMemory.PersonName(string id)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "M:MNN.Unity.MNNPersonalMemory.PersonTurns(System.String)",
+    "Signature": "public int MNN.Unity.MNNPersonalMemory.PersonTurns(string id)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "M:MNN.Unity.MNNPersonalMemory.Recall(System.String)",
+    "Signature": "public MNN.Unity.MNNConversationRecall MNN.Unity.MNNPersonalMemory.Recall(string personId)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "M:MNN.Unity.MNNPersonalMemory.Record(MNN.Unity.MNNConversationRecall,System.String,System.String)",
+    "Signature": "public void MNN.Unity.MNNPersonalMemory.Record(MNN.Unity.MNNConversationRecall recall, string user, string assistant)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "M:MNN.Unity.MNNPersonalMemory.ReportFailure(System.String)",
+    "Signature": "public void MNN.Unity.MNNPersonalMemory.ReportFailure(string message)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "M:MNN.Unity.MNNPersonalMemory.SummarizeAsync(System.Func{System.Collections.Generic.IReadOnlyList{MNN.Unity.MNNOpenAIMessage},System.Threading.CancellationToken,System.Threading.Tasks.Task{System.String}},System.Threading.CancellationToken)",
+    "Signature": "public System.Threading.Tasks.Task MNN.Unity.MNNPersonalMemory.SummarizeAsync(System.Func\u003CSystem.Collections.Generic.IReadOnlyList\u003CMNN.Unity.MNNOpenAIMessage\u003E, System.Threading.CancellationToken, System.Threading.Tasks.Task\u003Cstring\u003E\u003E generate, System.Threading.CancellationToken token)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "M:MNN.Unity.MNNPersonalMemory.UpdatePeople(MNN.Unity.MNNInteractionIdentity[])",
+    "Signature": "public void MNN.Unity.MNNPersonalMemory.UpdatePeople(MNN.Unity.MNNInteractionIdentity[] identities)",
     "Summary": ""
   },
   {
@@ -29556,6 +30354,13 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Language",
+    "Id": "P:MNN.Unity.IMNNConversationMemoryContext.LongTermMemory",
+    "Signature": "MNN.Unity.IMNNConversationLongTermMemory MNN.Unity.IMNNConversationMemoryContext.LongTermMemory { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
     "Id": "P:MNN.Unity.IMNNConversationProvider.Capabilities",
     "Signature": "MNN.Unity.MNNRealtimeCapabilities MNN.Unity.IMNNConversationProvider.Capabilities { get; }",
     "Summary": ""
@@ -29607,6 +30412,13 @@
     "Domain": "Language",
     "Id": "P:MNN.Unity.IMNNConversationTtsProvider.SampleRate",
     "Signature": "int MNN.Unity.IMNNConversationTtsProvider.SampleRate { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "P:MNN.Unity.IMNNConversationVisualSpeechTrack.UsesVisualSpeechTrack",
+    "Signature": "bool MNN.Unity.IMNNConversationVisualSpeechTrack.UsesVisualSpeechTrack { get; }",
     "Summary": ""
   },
   {
@@ -30538,6 +31350,27 @@
     "Domain": "Language",
     "Id": "P:MNN.Unity.MNNConversationProviderCleanup.PendingProviderCount",
     "Signature": "public int MNN.Unity.MNNConversationProviderCleanup.PendingProviderCount { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "P:MNN.Unity.MNNConversationRecall.Context",
+    "Signature": "public string MNN.Unity.MNNConversationRecall.Context { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "P:MNN.Unity.MNNConversationRecall.Revision",
+    "Signature": "public long MNN.Unity.MNNConversationRecall.Revision { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "P:MNN.Unity.MNNConversationRecall.Scope",
+    "Signature": "public string MNN.Unity.MNNConversationRecall.Scope { get; }",
     "Summary": ""
   },
   {
@@ -31992,6 +32825,34 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Language",
+    "Id": "P:MNN.Unity.MNNPersonalMemory.AiMemory",
+    "Signature": "public string MNN.Unity.MNNPersonalMemory.AiMemory { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "P:MNN.Unity.MNNPersonalMemory.Enabled",
+    "Signature": "public bool MNN.Unity.MNNPersonalMemory.Enabled { get; set; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "P:MNN.Unity.MNNPersonalMemory.PendingCount",
+    "Signature": "public int MNN.Unity.MNNPersonalMemory.PendingCount { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "P:MNN.Unity.MNNPersonalMemory.Status",
+    "Signature": "public string MNN.Unity.MNNPersonalMemory.Status { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
     "Id": "P:MNN.Unity.MNNRealtimeCapabilities.Contract",
     "Signature": "public string MNN.Unity.MNNRealtimeCapabilities.Contract { get; }",
     "Summary": ""
@@ -33133,6 +33994,27 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Language",
+    "Id": "T:MNN.Unity.IMNNConversationLongTermMemory",
+    "Signature": "interface MNN.Unity.IMNNConversationLongTermMemory",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "T:MNN.Unity.IMNNConversationMemoryContext",
+    "Signature": "interface MNN.Unity.IMNNConversationMemoryContext",
+    "Summary": "Application-owned recall. Identity is captured once, before admitting a turn."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "T:MNN.Unity.IMNNConversationMemorySummaryProvider",
+    "Signature": "interface MNN.Unity.IMNNConversationMemorySummaryProvider",
+    "Summary": "Optional auxiliary generation route. Agent adapters bypass planners, tools and cloud acquisition."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
     "Id": "T:MNN.Unity.IMNNConversationProvider",
     "Signature": "interface MNN.Unity.IMNNConversationProvider",
     "Summary": ""
@@ -33252,6 +34134,20 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Language",
+    "Id": "T:MNN.Unity.IMNNConversationVisualSpeechGate",
+    "Signature": "interface MNN.Unity.IMNNConversationVisualSpeechGate",
+    "Summary": "Optional visual speech admission for automatic input; explicit recordings bypass this gate. Unknown capture time must not be replaced by processing time."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "T:MNN.Unity.IMNNConversationVisualSpeechTrack",
+    "Signature": "interface MNN.Unity.IMNNConversationVisualSpeechTrack",
+    "Summary": "Optional target-aware admission for conversations with synchronized camera evidence."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
     "Id": "T:MNN.Unity.IMNNConversationVoiceIntentProvider",
     "Signature": "interface MNN.Unity.IMNNConversationVoiceIntentProvider",
     "Summary": ""
@@ -33269,6 +34165,13 @@
     "Id": "T:MNN.Unity.IMNNRealtimeSessionRuntime",
     "Signature": "interface MNN.Unity.IMNNRealtimeSessionRuntime",
     "Summary": "Owns concrete device/model resources for one session. Implementations must keep native resources alive until WaitForInferenceQuiescenceAsync completes and must not execute device callbacks on the control path. Lifecycle methods run on asynchronous control continuations, not Unity\u0027s main thread. Dispatch device and model work to their owners and return without blocking. Do not synchronously wait for a reentrant session operation or await shutdown from a method that shutdown itself must join."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "T:MNN.Unity.IMNNTimedConversationVoiceInput",
+    "Signature": "interface MNN.Unity.IMNNTimedConversationVoiceInput",
+    "Summary": "Optional synchronized speech input. Unknown capture time is never replaced with recognition time."
   },
   {
     "Assembly": "MNN.Unity",
@@ -33562,6 +34465,13 @@
     "Domain": "Language",
     "Id": "T:MNN.Unity.MNNConversationProviders",
     "Signature": "class MNN.Unity.MNNConversationProviders",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
+    "Id": "T:MNN.Unity.MNNConversationRecall",
+    "Signature": "class MNN.Unity.MNNConversationRecall",
     "Summary": ""
   },
   {
@@ -34050,6 +34960,13 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Language",
+    "Id": "T:MNN.Unity.MNNPersonalMemory",
+    "Signature": "class MNN.Unity.MNNPersonalMemory",
+    "Summary": "Device-local, single-writer memory. Stable enrollment IDs own portraits and pending turns."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Language",
     "Id": "T:MNN.Unity.MNNPocketModel",
     "Signature": "class MNN.Unity.MNNPocketModel",
     "Summary": "Official Pocket instruction model identity and its pinned MNN W4A16 deployment assets."
@@ -34183,6 +35100,13 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Models",
+    "Id": "F:MNN.Unity.MNNAcousticModelTask.AudioVisualSpeech",
+    "Signature": "MNN.Unity.MNNAcousticModelTask.AudioVisualSpeech = 6",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Models",
     "Id": "F:MNN.Unity.MNNAcousticModelTask.EnglishWakeDetection",
     "Signature": "MNN.Unity.MNNAcousticModelTask.EnglishWakeDetection = 2",
     "Summary": ""
@@ -34192,6 +35116,13 @@
     "Domain": "Models",
     "Id": "F:MNN.Unity.MNNAcousticModelTask.NoiseReduction",
     "Signature": "MNN.Unity.MNNAcousticModelTask.NoiseReduction = 0",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Models",
+    "Id": "F:MNN.Unity.MNNAcousticModelTask.ReferenceSpeaker",
+    "Signature": "MNN.Unity.MNNAcousticModelTask.ReferenceSpeaker = 7",
     "Summary": ""
   },
   {
@@ -37210,6 +38141,13 @@
     "Id": "M:MNN.Unity.MNNAcousticModelCatalog.Entry.#ctor",
     "Signature": "public MNN.Unity.MNNAcousticModelCatalog.Entry.Entry()",
     "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Models",
+    "Id": "M:MNN.Unity.MNNAcousticModelCatalog.SupportsTargetSpeech(MNN.Unity.MNNRemoteModel,MNN.Unity.MNNAcousticModelTask)",
+    "Signature": "public static bool MNN.Unity.MNNAcousticModelCatalog.SupportsTargetSpeech(MNN.Unity.MNNRemoteModel model, MNN.Unity.MNNAcousticModelTask task)",
+    "Summary": "Supported target adapters are identified by their graph contract, not repository names."
   },
   {
     "Assembly": "MNN.Unity",
@@ -40616,6 +41554,97 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Vision",
+    "Id": "E:MNN.Unity.IMNNVisualSpeechSource.TargetFaceCaptured",
+    "Signature": "System.Action\u003Cfloat[], double, string\u003E MNN.Unity.IMNNVisualSpeechSource.TargetFaceCaptured",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "E:MNN.Unity.MNNFacePresencePipeline.TargetFaceCaptured",
+    "Signature": "public System.Action\u003Cfloat[], double, string\u003E MNN.Unity.MNNFacePresencePipeline.TargetFaceCaptured",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "E:MNN.Unity.MNNFacePresenceSource.TargetFaceCaptured",
+    "Signature": "public System.Action\u003Cfloat[], double, string\u003E MNN.Unity.MNNFacePresenceSource.TargetFaceCaptured",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNCameraSettings.automaticQuality",
+    "Signature": "public bool MNN.Unity.MNNCameraSettings.automaticQuality",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNCameraSettings.detectionFramesPerSecond",
+    "Signature": "public int MNN.Unity.MNNCameraSettings.detectionFramesPerSecond",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNCameraSettings.deviceName",
+    "Signature": "public string MNN.Unity.MNNCameraSettings.deviceName",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNCameraSettings.framesPerSecond",
+    "Signature": "public int MNN.Unity.MNNCameraSettings.framesPerSecond",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNCameraSettings.height",
+    "Signature": "public int MNN.Unity.MNNCameraSettings.height",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNCameraSettings.maximumImageEdge",
+    "Signature": "public int MNN.Unity.MNNCameraSettings.maximumImageEdge",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNCameraSettings.showPreview",
+    "Signature": "public bool MNN.Unity.MNNCameraSettings.showPreview",
+    "Summary": "Legacy persisted preference. SiriAI now always previews its active camera in Vision settings."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNCameraSettings.sleepFramesPerSecond",
+    "Signature": "public int MNN.Unity.MNNCameraSettings.sleepFramesPerSecond",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNCameraSettings.startupTimeoutSeconds",
+    "Signature": "public float MNN.Unity.MNNCameraSettings.startupTimeoutSeconds",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNCameraSettings.width",
+    "Signature": "public int MNN.Unity.MNNCameraSettings.width",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
     "Id": "F:MNN.Unity.MNNImageTaskConfig.FileName",
     "Signature": "public const string MNN.Unity.MNNImageTaskConfig.FileName = \u0022mnn_image_task.json\u0022",
     "Summary": ""
@@ -40714,6 +41743,62 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNInteractionIdentity.allowed",
+    "Signature": "public bool MNN.Unity.MNNInteractionIdentity.allowed",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNInteractionIdentity.displayName",
+    "Signature": "public string MNN.Unity.MNNInteractionIdentity.displayName",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNInteractionIdentity.face",
+    "Signature": "public float[] MNN.Unity.MNNInteractionIdentity.face",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNInteractionIdentity.faceModel",
+    "Signature": "public string MNN.Unity.MNNInteractionIdentity.faceModel",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNInteractionIdentity.facePreviewPng",
+    "Signature": "public string MNN.Unity.MNNInteractionIdentity.facePreviewPng",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNInteractionIdentity.id",
+    "Signature": "public string MNN.Unity.MNNInteractionIdentity.id",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNInteractionIdentity.voice",
+    "Signature": "public float[] MNN.Unity.MNNInteractionIdentity.voice",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNInteractionIdentity.voiceModel",
+    "Signature": "public string MNN.Unity.MNNInteractionIdentity.voiceModel",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
     "Id": "F:MNN.Unity.MNNInteractionSettings.allowedIdentities",
     "Signature": "public string[] MNN.Unity.MNNInteractionSettings.allowedIdentities",
     "Summary": ""
@@ -40721,8 +41806,29 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNInteractionSettings.audioVisualDirectory",
+    "Signature": "public string MNN.Unity.MNNInteractionSettings.audioVisualDirectory",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
     "Id": "F:MNN.Unity.MNNInteractionSettings.audioVisualSpeech",
     "Signature": "public bool MNN.Unity.MNNInteractionSettings.audioVisualSpeech",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNInteractionSettings.automaticSpeakerSelection",
+    "Signature": "public bool MNN.Unity.MNNInteractionSettings.automaticSpeakerSelection",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNInteractionSettings.camera",
+    "Signature": "public MNN.Unity.MNNCameraSettings MNN.Unity.MNNInteractionSettings.camera",
     "Summary": ""
   },
   {
@@ -40756,6 +41862,13 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNInteractionSettings.identities",
+    "Signature": "public MNN.Unity.MNNInteractionIdentity[] MNN.Unity.MNNInteractionSettings.identities",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
     "Id": "F:MNN.Unity.MNNInteractionSettings.imageContext",
     "Signature": "public bool MNN.Unity.MNNInteractionSettings.imageContext",
     "Summary": ""
@@ -40766,6 +41879,13 @@
     "Id": "F:MNN.Unity.MNNInteractionSettings.measuredConfigurationId",
     "Signature": "public string MNN.Unity.MNNInteractionSettings.measuredConfigurationId",
     "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNInteractionSettings.recognizePeople",
+    "Signature": "public bool MNN.Unity.MNNInteractionSettings.recognizePeople",
+    "Summary": "Camera preview alone never gates microphone input. Target-specific features retain presence checks."
   },
   {
     "Assembly": "MNN.Unity",
@@ -40784,8 +41904,22 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNInteractionSettings.referenceSpeakerDirectory",
+    "Signature": "public string MNN.Unity.MNNInteractionSettings.referenceSpeakerDirectory",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
     "Id": "F:MNN.Unity.MNNInteractionSettings.requireFace",
     "Signature": "public bool MNN.Unity.MNNInteractionSettings.requireFace",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNInteractionSettings.requirePresenceForVoice",
+    "Signature": "public bool MNN.Unity.MNNInteractionSettings.requirePresenceForVoice",
     "Summary": ""
   },
   {
@@ -40812,8 +41946,29 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNInteractionSettings.targetSpeakerSimilarity",
+    "Signature": "public float MNN.Unity.MNNInteractionSettings.targetSpeakerSimilarity",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNInteractionSettings.targetThreadCount",
+    "Signature": "public int MNN.Unity.MNNInteractionSettings.targetThreadCount",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
     "Id": "F:MNN.Unity.MNNInteractionSettings.visualPresence",
     "Signature": "public bool MNN.Unity.MNNInteractionSettings.visualPresence",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "F:MNN.Unity.MNNInteractionSettings.voiceRecognition",
+    "Signature": "public bool MNN.Unity.MNNInteractionSettings.voiceRecognition",
     "Summary": ""
   },
   {
@@ -41274,6 +42429,41 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Vision",
+    "Id": "M:MNN.Unity.IMNNVisualSpeechCaptureSource.CaptureTargetFace(MNN.Unity.MNNRgbImage,System.Double)",
+    "Signature": "bool MNN.Unity.IMNNVisualSpeechCaptureSource.CaptureTargetFace(MNN.Unity.MNNRgbImage image, double capturedAt)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "M:MNN.Unity.MNNCameraSettings.#ctor",
+    "Signature": "public MNN.Unity.MNNCameraSettings.MNNCameraSettings()",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "M:MNN.Unity.MNNCameraSettings.SelectDevice(System.String[],System.Boolean[],System.String)",
+    "Signature": "public static int MNN.Unity.MNNCameraSettings.SelectDevice(string[] names, bool[] frontFacing, string requested)",
+    "Summary": "Exact saved choice wins; a disconnected explicit choice is not silently replaced."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "M:MNN.Unity.MNNCameraSettings.Snapshot",
+    "Signature": "public MNN.Unity.MNNCameraSettings MNN.Unity.MNNCameraSettings.Snapshot()",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "M:MNN.Unity.MNNCameraSettings.Validate",
+    "Signature": "public void MNN.Unity.MNNCameraSettings.Validate()",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
     "Id": "M:MNN.Unity.MNNDocumentLayout.Analyze(MNN.Unity.MNNRgbImage,System.Single,System.Threading.CancellationToken)",
     "Signature": "public MNN.Unity.MNNDocumentLayoutResult MNN.Unity.MNNDocumentLayout.Analyze(MNN.Unity.MNNRgbImage image, float scoreThreshold = 0.5, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))",
     "Summary": "Stretch RGB to 800x800 with pixel/255 normalization. Native execution is synchronous; cancellation is observed before and after that call. This returns regions, not text or table cells."
@@ -41297,6 +42487,13 @@
     "Domain": "Vision",
     "Id": "M:MNN.Unity.MNNDocumentLayout.Load(System.String,System.Int32,MNN.Unity.MNNBackendType)",
     "Signature": "public static MNN.Unity.MNNDocumentLayout MNN.Unity.MNNDocumentLayout.Load(string directory, int threadCount = 4, MNN.Unity.MNNBackendType backendType = MNN.Unity.MNNBackendType.Auto)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "M:MNN.Unity.MNNFaceFacing.Estimate(MNN.Unity.MNNImagePoint[])",
+    "Signature": "public static float MNN.Unity.MNNFaceFacing.Estimate(MNN.Unity.MNNImagePoint[] points)",
     "Summary": ""
   },
   {
@@ -41344,6 +42541,13 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Vision",
+    "Id": "M:MNN.Unity.MNNFacePresencePipeline.CaptureTargetFace(MNN.Unity.MNNRgbImage,System.Double)",
+    "Signature": "public bool MNN.Unity.MNNFacePresencePipeline.CaptureTargetFace(MNN.Unity.MNNRgbImage image, double capturedAt)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
     "Id": "M:MNN.Unity.MNNFacePresencePipeline.Process(MNN.Unity.MNNRgbImage,System.Double,System.Threading.CancellationToken)",
     "Signature": "public MNN.Unity.MNNPresenceObservation MNN.Unity.MNNFacePresencePipeline.Process(MNN.Unity.MNNRgbImage image, double capturedAt, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken))",
     "Summary": ""
@@ -41358,9 +42562,23 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Vision",
+    "Id": "M:MNN.Unity.MNNFacePresenceSource.CaptureTargetFace(MNN.Unity.MNNRgbImage,System.Double)",
+    "Signature": "public bool MNN.Unity.MNNFacePresenceSource.CaptureTargetFace(MNN.Unity.MNNRgbImage image, double capturedAt)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
     "Id": "M:MNN.Unity.MNNFacePresenceSource.Dispose",
     "Signature": "public void MNN.Unity.MNNFacePresenceSource.Dispose()",
     "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "M:MNN.Unity.MNNFacePresenceSource.Load(System.String,System.String,MNN.Unity.MNNFaceGallery,MNN.Unity.MNNInteractionSettings)",
+    "Signature": "public static MNN.Unity.MNNFacePresenceSource MNN.Unity.MNNFacePresenceSource.Load(string detectorDirectory, string recognizerDirectory, MNN.Unity.MNNFaceGallery gallery, MNN.Unity.MNNInteractionSettings settings)",
+    "Summary": "In visual target-speaker mode, prefer recorded, allowed faces in the supplied gallery. A frame without a recognized, allowed face falls back to geometric tracking of unknown faces."
   },
   {
     "Assembly": "MNN.Unity",
@@ -41402,6 +42620,20 @@
     "Domain": "Vision",
     "Id": "M:MNN.Unity.MNNFaceTargetTracker.Select(System.Collections.Generic.IReadOnlyList{MNN.Unity.MNNDetection},System.Double)",
     "Signature": "public int MNN.Unity.MNNFaceTargetTracker.Select(System.Collections.Generic.IReadOnlyList\u003CMNN.Unity.MNNDetection\u003E faces, double capturedAt)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "M:MNN.Unity.MNNFaceTargetTracker.Select(System.Collections.Generic.IReadOnlyList{MNN.Unity.MNNDetection},System.Double,System.Int32,System.Int32)",
+    "Signature": "public int MNN.Unity.MNNFaceTargetTracker.Select(System.Collections.Generic.IReadOnlyList\u003CMNN.Unity.MNNDetection\u003E faces, double capturedAt, int imageWidth, int imageHeight)",
+    "Summary": "Face area estimates relative distance; center position and confidence rank prominence. A clearly stronger challenger must persist for 600 ms before taking over a continuous track."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "M:MNN.Unity.MNNFaceTargetTracker.Select(System.Collections.Generic.IReadOnlyList{MNN.Unity.MNNDetection},System.Double,System.Int32,System.Int32,System.Boolean)",
+    "Signature": "public int MNN.Unity.MNNFaceTargetTracker.Select(System.Collections.Generic.IReadOnlyList\u003CMNN.Unity.MNNDetection\u003E faces, double capturedAt, int imageWidth, int imageHeight, bool protectSpeakingTarget)",
     "Summary": ""
   },
   {
@@ -41505,6 +42737,13 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Vision",
+    "Id": "M:MNN.Unity.MNNImageTaskConfig.TryGetProfile(MNN.Unity.MNNRemoteModel,MNN.Unity.MNNImageTaskProfile@)",
+    "Signature": "public static bool MNN.Unity.MNNImageTaskConfig.TryGetProfile(MNN.Unity.MNNRemoteModel model, out MNN.Unity.MNNImageTaskProfile profile)",
+    "Summary": "Resolves only publisher repositories already supported by the shared image profile table. This describes an adapter; installed graph integrity is checked separately by Resolve."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
     "Id": "M:MNN.Unity.MNNImageTaskProfile.#ctor",
     "Signature": "public MNN.Unity.MNNImageTaskProfile.MNNImageTaskProfile()",
     "Summary": ""
@@ -41514,6 +42753,27 @@
     "Domain": "Vision",
     "Id": "M:MNN.Unity.MNNImageTaskResult.#ctor",
     "Signature": "public MNN.Unity.MNNImageTaskResult.MNNImageTaskResult()",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "M:MNN.Unity.MNNInteractionIdentity.#ctor",
+    "Signature": "public MNN.Unity.MNNInteractionIdentity.MNNInteractionIdentity()",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "M:MNN.Unity.MNNInteractionIdentity.Snapshot",
+    "Signature": "public MNN.Unity.MNNInteractionIdentity MNN.Unity.MNNInteractionIdentity.Snapshot()",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "M:MNN.Unity.MNNInteractionIdentity.Validate",
+    "Signature": "public void MNN.Unity.MNNInteractionIdentity.Validate()",
     "Summary": ""
   },
   {
@@ -41694,6 +42954,20 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Vision",
+    "Id": "M:MNN.Unity.MNNPersonIdentityMatch.Combine(System.String,System.String,System.Boolean)",
+    "Signature": "public static string MNN.Unity.MNNPersonIdentityMatch.Combine(string face, string voice, bool voiceObserved)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "M:MNN.Unity.MNNPersonIdentityMatch.Voice(MNN.Unity.MNNInteractionIdentity[],System.Single[],System.Single,System.Single)",
+    "Signature": "public static string MNN.Unity.MNNPersonIdentityMatch.Voice(MNN.Unity.MNNInteractionIdentity[] people, float[] embedding, float threshold, float margin)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
     "Id": "M:MNN.Unity.MNNPoseJoint.#ctor",
     "Signature": "public MNN.Unity.MNNPoseJoint.MNNPoseJoint()",
     "Summary": ""
@@ -41715,6 +42989,13 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Vision",
+    "Id": "M:MNN.Unity.MNNPresenceController.#ctor(MNN.Unity.MNNPresenceOptions,System.Collections.Generic.IEnumerable{System.String},System.Collections.Generic.IEnumerable{System.String})",
+    "Signature": "public MNN.Unity.MNNPresenceController.MNNPresenceController(MNN.Unity.MNNPresenceOptions options, System.Collections.Generic.IEnumerable\u003Cstring\u003E allowedIdentities, System.Collections.Generic.IEnumerable\u003Cstring\u003E blockedIdentities)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
     "Id": "M:MNN.Unity.MNNPresenceController.Observe(MNN.Unity.MNNPresenceObservation,System.Double,System.Boolean)",
     "Signature": "public MNN.Unity.MNNPresenceSnapshot MNN.Unity.MNNPresenceController.Observe(MNN.Unity.MNNPresenceObservation observation, double now, bool interactionBusy = false)",
     "Summary": ""
@@ -41724,6 +43005,13 @@
     "Domain": "Vision",
     "Id": "M:MNN.Unity.MNNPresenceController.Tick(System.Double,System.Boolean)",
     "Signature": "public MNN.Unity.MNNPresenceSnapshot MNN.Unity.MNNPresenceController.Tick(double now, bool interactionBusy = false)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "M:MNN.Unity.MNNPresenceDetectionFrame.#ctor(System.Int32,System.Int32,System.Collections.Generic.IReadOnlyList{MNN.Unity.MNNDetection},System.Int32)",
+    "Signature": "public MNN.Unity.MNNPresenceDetectionFrame.MNNPresenceDetectionFrame(int width, int height, System.Collections.Generic.IReadOnlyList\u003CMNN.Unity.MNNDetection\u003E detections, int selectedIndex = -1)",
     "Summary": ""
   },
   {
@@ -41750,8 +43038,22 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Vision",
+    "Id": "M:MNN.Unity.MNNPresenceObservation.#ctor(System.Double,MNN.Unity.MNNPresenceKind,System.String,System.Single,System.String,MNN.Unity.MNNPresenceDetectionFrame)",
+    "Signature": "public MNN.Unity.MNNPresenceObservation.MNNPresenceObservation(double capturedAt, MNN.Unity.MNNPresenceKind kind, string trackId, float confidence, string identity, MNN.Unity.MNNPresenceDetectionFrame detectionFrame)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
     "Id": "M:MNN.Unity.MNNPresenceObservation.Absent(System.Double)",
     "Signature": "public static MNN.Unity.MNNPresenceObservation MNN.Unity.MNNPresenceObservation.Absent(double capturedAt)",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "M:MNN.Unity.MNNPresenceObservation.Absent(System.Double,MNN.Unity.MNNPresenceDetectionFrame)",
+    "Signature": "public static MNN.Unity.MNNPresenceObservation MNN.Unity.MNNPresenceObservation.Absent(double capturedAt, MNN.Unity.MNNPresenceDetectionFrame detectionFrame)",
     "Summary": ""
   },
   {
@@ -41890,6 +43192,62 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Vision",
+    "Id": "P:MNN.Unity.IMNNVisualSpeechActivitySource.Activity",
+    "Signature": "MNN.Unity.MNNVisualSpeechActivity MNN.Unity.IMNNVisualSpeechActivitySource.Activity { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "P:MNN.Unity.IMNNVisualSpeechCaptureSource.WantsTargetFaceFrames",
+    "Signature": "bool MNN.Unity.IMNNVisualSpeechCaptureSource.WantsTargetFaceFrames { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "P:MNN.Unity.MNNCameraSettings.DetectionFramesPerSecond",
+    "Signature": "public int MNN.Unity.MNNCameraSettings.DetectionFramesPerSecond { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "P:MNN.Unity.MNNCameraSettings.MaximumImageEdge",
+    "Signature": "public int MNN.Unity.MNNCameraSettings.MaximumImageEdge { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "P:MNN.Unity.MNNCameraSettings.RequestedFramesPerSecond",
+    "Signature": "public int MNN.Unity.MNNCameraSettings.RequestedFramesPerSecond { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "P:MNN.Unity.MNNCameraSettings.RequestedHeight",
+    "Signature": "public int MNN.Unity.MNNCameraSettings.RequestedHeight { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "P:MNN.Unity.MNNCameraSettings.RequestedWidth",
+    "Signature": "public int MNN.Unity.MNNCameraSettings.RequestedWidth { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "P:MNN.Unity.MNNCameraSettings.SleepFramesPerSecond",
+    "Signature": "public int MNN.Unity.MNNCameraSettings.SleepFramesPerSecond { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
     "Id": "P:MNN.Unity.MNNDetection.ClassIndex",
     "Signature": "public int MNN.Unity.MNNDetection.ClassIndex { get; }",
     "Summary": ""
@@ -41991,6 +43349,34 @@
     "Id": "P:MNN.Unity.MNNDocumentRegion.ReadingOrder",
     "Signature": "public int MNN.Unity.MNNDocumentRegion.ReadingOrder { get; }",
     "Summary": "Model-predicted reading order. Gaps can remain after confidence filtering."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "P:MNN.Unity.MNNFacePresencePipeline.Activity",
+    "Signature": "public MNN.Unity.MNNVisualSpeechActivity MNN.Unity.MNNFacePresencePipeline.Activity { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "P:MNN.Unity.MNNFacePresencePipeline.WantsTargetFaceFrames",
+    "Signature": "public bool MNN.Unity.MNNFacePresencePipeline.WantsTargetFaceFrames { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "P:MNN.Unity.MNNFacePresenceSource.Activity",
+    "Signature": "public MNN.Unity.MNNVisualSpeechActivity MNN.Unity.MNNFacePresenceSource.Activity { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "P:MNN.Unity.MNNFacePresenceSource.WantsTargetFaceFrames",
+    "Signature": "public bool MNN.Unity.MNNFacePresenceSource.WantsTargetFaceFrames { get; }",
+    "Summary": ""
   },
   {
     "Assembly": "MNN.Unity",
@@ -42219,6 +43605,27 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Vision",
+    "Id": "P:MNN.Unity.MNNInteractionSettings.RequiresPresenceForVoice",
+    "Signature": "public bool MNN.Unity.MNNInteractionSettings.RequiresPresenceForVoice { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "P:MNN.Unity.MNNInteractionSettings.UsesFaceIdentity",
+    "Signature": "public bool MNN.Unity.MNNInteractionSettings.UsesFaceIdentity { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "P:MNN.Unity.MNNInteractionSettings.UsesVoiceIdentity",
+    "Signature": "public bool MNN.Unity.MNNInteractionSettings.UsesVoiceIdentity { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
     "Id": "P:MNN.Unity.MNNOcrResult.Confidence",
     "Signature": "public float MNN.Unity.MNNOcrResult.Confidence { get; }",
     "Summary": ""
@@ -42331,6 +43738,34 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Vision",
+    "Id": "P:MNN.Unity.MNNPresenceDetectionFrame.Detections",
+    "Signature": "public System.Collections.Generic.IReadOnlyList\u003CMNN.Unity.MNNDetection\u003E MNN.Unity.MNNPresenceDetectionFrame.Detections { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "P:MNN.Unity.MNNPresenceDetectionFrame.Height",
+    "Signature": "public int MNN.Unity.MNNPresenceDetectionFrame.Height { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "P:MNN.Unity.MNNPresenceDetectionFrame.SelectedIndex",
+    "Signature": "public int MNN.Unity.MNNPresenceDetectionFrame.SelectedIndex { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "P:MNN.Unity.MNNPresenceDetectionFrame.Width",
+    "Signature": "public int MNN.Unity.MNNPresenceDetectionFrame.Width { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
     "Id": "P:MNN.Unity.MNNPresenceObservation.CapturedAt",
     "Signature": "public double MNN.Unity.MNNPresenceObservation.CapturedAt { get; }",
     "Summary": ""
@@ -42340,6 +43775,13 @@
     "Domain": "Vision",
     "Id": "P:MNN.Unity.MNNPresenceObservation.Confidence",
     "Signature": "public float MNN.Unity.MNNPresenceObservation.Confidence { get; }",
+    "Summary": ""
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "P:MNN.Unity.MNNPresenceObservation.DetectionFrame",
+    "Signature": "public MNN.Unity.MNNPresenceDetectionFrame MNN.Unity.MNNPresenceObservation.DetectionFrame { get; }",
     "Summary": ""
   },
   {
@@ -42548,6 +43990,34 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Vision",
+    "Id": "T:MNN.Unity.IMNNVisualSpeechActivitySource",
+    "Signature": "interface MNN.Unity.IMNNVisualSpeechActivitySource",
+    "Summary": "Single-owner lip-motion and head-facing evidence on the same clock as target crops."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "T:MNN.Unity.IMNNVisualSpeechCaptureSource",
+    "Signature": "interface MNN.Unity.IMNNVisualSpeechCaptureSource",
+    "Summary": "Optional fast capture path. Crops the current image using fresh completed target geometry; may run concurrently with Process, without running detection or reading mutable model state."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "T:MNN.Unity.IMNNVisualSpeechSource",
+    "Signature": "interface MNN.Unity.IMNNVisualSpeechSource",
+    "Summary": "Real normalized target crops on the same capture clock as presence observations."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "T:MNN.Unity.MNNCameraSettings",
+    "Signature": "class MNN.Unity.MNNCameraSettings",
+    "Summary": "Camera requests are negotiated by the device. Automatic mode balances face detail, capture latency and inference cost; it is not a measured universal accuracy optimum."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
     "Id": "T:MNN.Unity.MNNDetection",
     "Signature": "class MNN.Unity.MNNDetection",
     "Summary": "One immutable detection in source-image pixels, with top-left origin."
@@ -42576,6 +44046,13 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Vision",
+    "Id": "T:MNN.Unity.MNNFaceFacing",
+    "Signature": "class MNN.Unity.MNNFaceFacing",
+    "Summary": "Scale-normalized five-landmark head-facing proxy with a comfortable yaw region. Not eye gaze, calibrated depth or trained 3D pose."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
     "Id": "T:MNN.Unity.MNNFaceGallery",
     "Signature": "class MNN.Unity.MNNFaceGallery",
     "Summary": "In-memory cosine matching for MobileFaceNet\u0027s aligned 512-D embeddings. Thresholds require application calibration. This is neither liveness nor an access-control credential."
@@ -42599,7 +44076,7 @@
     "Domain": "Vision",
     "Id": "T:MNN.Unity.MNNFaceTargetTracker",
     "Signature": "class MNN.Unity.MNNFaceTargetTracker",
-    "Summary": "Single-owner geometric face continuity. Keeps the current face ahead of larger newcomers. Crossing/ambiguous matches invalidate the track. Geometry is not biometric identity."
+    "Summary": "Single-owner geometric face continuity. Uses prominence and frame center with a stable, delayed handover. Crossing/ambiguous matches invalidate the track. Geometry is not biometric identity."
   },
   {
     "Assembly": "MNN.Unity",
@@ -42660,6 +44137,13 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Vision",
+    "Id": "T:MNN.Unity.MNNInteractionIdentity",
+    "Signature": "class MNN.Unity.MNNInteractionIdentity",
+    "Summary": "Device-local enrollment. Embeddings are model-specific; an optional bounded PNG thumbnail is stored locally for the management UI; raw recordings are not stored."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
     "Id": "T:MNN.Unity.MNNInteractionSettings",
     "Signature": "class MNN.Unity.MNNInteractionSettings",
     "Summary": "Independent opt-in capabilities. Enabling a capability requires a ready provider; defaults never infer camera consent, identity or a lowest-error model without measurement."
@@ -42709,6 +44193,13 @@
   {
     "Assembly": "MNN.Unity",
     "Domain": "Vision",
+    "Id": "T:MNN.Unity.MNNPersonIdentityMatch",
+    "Signature": "class MNN.Unity.MNNPersonIdentityMatch",
+    "Summary": "Recognition is independent from admission. Ambiguous or blocked matches never select personal memory."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
     "Id": "T:MNN.Unity.MNNPoseJoint",
     "Signature": "enum MNN.Unity.MNNPoseJoint",
     "Summary": "COCO\u0027s 17 joint indices. Left/right refer to the person\u0027s body."
@@ -42733,6 +44224,13 @@
     "Id": "T:MNN.Unity.MNNPresenceController",
     "Signature": "class MNN.Unity.MNNPresenceController",
     "Summary": "Single-owner policy, independent of camera, inference, UI and Unity time scale. Observe on new sensor results; Tick even if the camera stalls. Busy means an existing turn, never new admission."
+  },
+  {
+    "Assembly": "MNN.Unity",
+    "Domain": "Vision",
+    "Id": "T:MNN.Unity.MNNPresenceDetectionFrame",
+    "Signature": "class MNN.Unity.MNNPresenceDetectionFrame",
+    "Summary": "Owned detection geometry in the upright RGB image\u0027s top-left pixel coordinates. Carries display evidence only; boxes never grant presence or identity admission."
   },
   {
     "Assembly": "MNN.Unity",

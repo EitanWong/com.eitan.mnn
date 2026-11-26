@@ -25,22 +25,46 @@ namespace MNN.Unity
             { Complete = complete; Accepted = accepted; Text = text; Audio = audio; }
         }
 
-        protected async Task<VoiceCandidate> EvaluateVoiceCandidateAsync(float[] audio, bool silenceExpired, string echo, CancellationToken token)
+        protected Task<VoiceCandidate> EvaluateVoiceCandidateAsync(float[] audio, bool silenceExpired, string echo, CancellationToken token) =>
+            EvaluateVoiceCandidateAsync(audio, silenceExpired, echo, token, 0);
+
+        protected async Task<VoiceCandidate> EvaluateVoiceCandidateAsync(float[] audio, bool silenceExpired, string echo, CancellationToken token,
+            long captureStartedAtTicks, string visualTrack = null, int endpointSilenceSamples = 0)
         {
-            audio = await _context.PrepareVoiceAsync(audio, token).ConfigureAwait(false);
+            audio = visualTrack != null && _context is IMNNConversationVisualSpeechTrack visual
+                ? await visual.PrepareVisualVoiceAsync(audio, captureStartedAtTicks, visualTrack, token).ConfigureAwait(false)
+                : _context is IMNNTimedConversationVoiceInput timed
+                ? await timed.PrepareVoiceAsync(audio, captureStartedAtTicks, token).ConfigureAwait(false)
+                : await _context.PrepareVoiceAsync(audio, token).ConfigureAwait(false);
             if (audio == null) return RejectVoice("No unambiguous primary speaker");
             string transcript = null;
             if (_providers.Turn is IMNNConversationTurnProvider turn && !silenceExpired)
             {
-                bool complete;
-                if (turn is IMNNConversationTranscriptTurnProvider textTurn && textTurn.RequiresTranscript)
+                // Preserve the observed pause for endpointing without demanding visual crops for silence.
+                var endpointAudio = audio;
+                if (visualTrack != null && endpointSilenceSamples > 0)
                 {
-                    if (!HasAsr) throw new InvalidOperationException("The selected turn detector requires speech recognition.");
-                    transcript = await TranscribePreparedAsync(audio, token).ConfigureAwait(false);
-                    complete = await textTurn.IsTurnCompleteAsync(audio, 16000, transcript, token).ConfigureAwait(false);
+                    endpointAudio = new float[audio.Length + Math.Min(endpointSilenceSamples, 800 * 16)];
+                    Array.Copy(audio, endpointAudio, audio.Length);
                 }
-                else complete = await turn.IsTurnCompleteAsync(audio, 16000, token).ConfigureAwait(false);
-                if (!complete) return default;
+                using (var endpointDeadline = CancellationTokenSource.CreateLinkedTokenSource(token))
+                {
+                    endpointDeadline.CancelAfter(Math.Max(_config.silenceMilliseconds, _config.maximumTurnSilenceMilliseconds));
+                    try
+                    {
+                        bool complete;
+                        if (turn is IMNNConversationTranscriptTurnProvider textTurn && textTurn.RequiresTranscript)
+                        {
+                            if (!HasAsr) throw new InvalidOperationException("The selected turn detector requires speech recognition.");
+                            transcript = await TranscribePreparedAsync(audio, endpointDeadline.Token).ConfigureAwait(false);
+                            complete = await textTurn.IsTurnCompleteAsync(endpointAudio, 16000, transcript, endpointDeadline.Token).ConfigureAwait(false);
+                        }
+                        else complete = await turn.IsTurnCompleteAsync(endpointAudio, 16000, endpointDeadline.Token).ConfigureAwait(false);
+                        if (!complete) return default;
+                    }
+                    catch (OperationCanceledException) when (!token.IsCancellationRequested && endpointDeadline.IsCancellationRequested)
+                    { /* Sustained silence completes the turn; identity and voice validation still run below. */ }
+                }
             }
             if (!_config.filterVoiceInput) return new VoiceCandidate(true, true, transcript, audio);
             var candidate = await ValidateVoiceAsync(audio, echo, token, transcript).ConfigureAwait(false);
@@ -150,6 +174,7 @@ namespace MNN.Unity
                     // it is not historical conversation data or a planner instruction.
                     await hybrid.GenerateResponseAsync(history, history[0].Text, publish, token).ConfigureAwait(false);
                 else await ((IMNNConversationTextProvider)_providers.Model).GenerateAsync(history, null, 16000, publish, token).ConfigureAwait(false);
+                _memoryAssistant = text.ToString();
                 Memory.RememberAssistant(text.ToString());
             }
             finally { _modelGate.Release(); }

@@ -74,7 +74,8 @@ namespace MNN.Unity
             // Keep the configured speech confirmation window before VAD onset, so the
             // recognizer receives the first word while AEC/VAD confirms a live interruption.
             _utterance = new MNNRealtimeUtteranceBuffer(_config.minimumSpeechMilliseconds, _config.silenceMilliseconds, _config.maximumUtteranceSeconds,
-                preRollMilliseconds: _config.minimumSpeechMilliseconds);
+                preRollMilliseconds: context is IMNNConversationVisualSpeechTrack visual && visual.UsesVisualSpeechTrack
+                    ? Math.Max(288, _config.minimumSpeechMilliseconds) : _config.minimumSpeechMilliseconds);
         }
         public async Task PrepareAsync(CancellationToken token)
         {
@@ -85,6 +86,7 @@ namespace MNN.Unity
             await _providers.PrepareAsync(_providers.Vad, token).ConfigureAwait(false);
             await _providers.PrepareAsync(_providers.Turn, token).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
+            ScheduleMemorySummary();
             if (_route == MNNRealtimeRoute.TextChat) return;
             IMNNRealtimeVoiceActivity activity;
             if (_providers.Vad is IMNNConversationVadProvider vad)
@@ -195,13 +197,13 @@ namespace MNN.Unity
         private Task StartResponseCore(string text, float[] audio, CancellationToken token, int realtimeRevision,
             bool voiceValidated, bool audioPrepared, MNNConversationEventReply eventReply)
         {
-            Task responseTask; CancellationTokenSource assistanceCancellation;
+            Task responseTask; CancellationTokenSource assistanceCancellation, memoryCancellation;
             lock (_sync)
             {
                 if (_stopped) return Task.FromCanceled(new CancellationToken(true));
                 // A caller cannot queue turns behind slow inference. VAD/session cancellation joins first.
                 if (!_responseTask.IsCompleted) throw new InvalidOperationException("Wait for the previous response to quiesce before submitting another turn.");
-                InvalidateTextAssistance(); assistanceCancellation = _textAssistanceCancellation;
+                InvalidateTextAssistance(); assistanceCancellation = _textAssistanceCancellation; memoryCancellation = _memoryCancellation;
                 _eventReply?.ObservePresentation(_output);
                 _eventReply = eventReply;
                 _responseCancellation?.Dispose();
@@ -214,6 +216,7 @@ namespace MNN.Unity
                 responseTask = _responseTask;
             }
             CancelAssistanceSource(assistanceCancellation);
+            CancelAssistanceSource(memoryCancellation);
             return responseTask;
         }
         protected static Exception CombineFailures(string message, Exception first, Exception second)
@@ -276,7 +279,7 @@ namespace MNN.Unity
             Task task;
             lock (_sync) task = _responseTask;
             try { await task.ConfigureAwait(false); }
-            finally { await JoinTextAssistanceAsync().ConfigureAwait(false); }
+            finally { await JoinMemorySummaryAsync().ConfigureAwait(false); await JoinTextAssistanceAsync().ConfigureAwait(false); }
         }
         public Task RestoreContextAsync(MNNResponseId response)
         {
@@ -289,12 +292,14 @@ namespace MNN.Unity
         }
         public async Task ResetConversationAsync()
         {
+            await JoinMemorySummaryAsync().ConfigureAwait(false);
             await JoinTextAssistanceAsync().ConfigureAwait(false);
             lock (_sync)
             {
                 if (!_responseTask.IsCompleted || _context.Input.Realtime || _context.Input.Recording)
                     throw new InvalidOperationException("Join the current response and disable input before clearing memory.");
                 Memory.Reset();
+                _recallScope = null;
                 _context.ResetIdentity();
                 if (_response.IsValid) _output.RetireHistoryThrough(_response);
                 _response = default;
@@ -362,6 +367,8 @@ namespace MNN.Unity
             try { _responseCancellation?.Dispose(); _responseCancellation = null; }
             catch (Exception error) { (failures ?? (failures = new List<Exception>())).Add(error); }
             try { _textAssistanceCancellation?.Dispose(); _textAssistanceCancellation = null; }
+            catch (Exception error) { (failures ?? (failures = new List<Exception>())).Add(error); }
+            try { _memoryCancellation?.Dispose(); }
             catch (Exception error) { (failures ?? (failures = new List<Exception>())).Add(error); }
             try { _lifetime.Dispose(); }
             catch (Exception error) { (failures ?? (failures = new List<Exception>())).Add(error); }

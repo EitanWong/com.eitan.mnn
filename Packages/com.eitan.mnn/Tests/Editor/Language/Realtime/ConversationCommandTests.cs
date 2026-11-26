@@ -10,6 +10,34 @@ namespace MNN.Unity.Tests
     public sealed class ConversationCommandTests
     {
         [Test]
+        public void EnrollmentUsesTheSharedCaptureAndNeverSubmitsOrTranscribes()
+        {
+            var input = new MNNConversationInputState();
+            bool captureEnabled = false;
+            int submissions = 0, transcriptions = 0, drains = 0;
+            var recording = new MNNConversationRecording(input)
+            { FlushInputAsync = () => { ++drains; return Task.CompletedTask; } };
+            var commands = new MNNConversationCommands(new MNNConversationCommandBindings(input, recording)
+            {
+                SessionState = () => MNNRealtimeSessionState.Running,
+                SupportsRecordedVoice = () => false,
+                SetCaptureEnabled = enabled => captureEnabled = enabled,
+                SubmitAudioAsync = (_, __) => { ++submissions; return Task.CompletedTask; },
+                TranscribeAsync = (_, __) => { ++transcriptions; return Task.FromResult("unexpected"); }
+            });
+            Assert.True(commands.BeginEnrollmentRecordingAsync().GetAwaiter().GetResult());
+            Assert.True(captureEnabled);
+            var audio = new float[4096]; Array.Fill(audio, .2f); input.Consume(audio);
+            var captured = commands.FinishEnrollmentRecordingAsync().GetAwaiter().GetResult();
+            CollectionAssert.AreEqual(audio, captured);
+            Assert.AreEqual(2, drains, "Both mode handover and the final microphone tail must drain.");
+            Assert.AreEqual(0, submissions + transcriptions);
+            Assert.False(captureEnabled);
+            Assert.False(input.Recording);
+            Assert.True(commands.CaptureFinished.IsCompleted && commands.SubmissionFinished.IsCompleted);
+        }
+
+        [Test]
         public void CommandsCannotRecordFromAnUnrelatedInputOwner()
         {
             var input = new MNNConversationInputState();

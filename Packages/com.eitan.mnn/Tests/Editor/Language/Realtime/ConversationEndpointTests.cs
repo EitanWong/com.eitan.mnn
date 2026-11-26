@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
@@ -48,6 +50,83 @@ namespace MNN.Unity.Tests
                 }
                 return _acceptedAudio != null;
             }
+        }
+        private sealed class SlowTurn : IMNNConversationTurnProvider
+        {
+            public readonly TaskCompletionSource<bool> Entered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            public readonly TaskCompletionSource<bool> Release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            public MNNRealtimeCapabilities Capabilities => null;
+            public Task PrepareAsync(CancellationToken token) => Task.CompletedTask;
+            public async Task<bool> IsTurnCompleteAsync(float[] audio, int rate, CancellationToken token)
+            {
+                Entered.TrySetResult(true);
+                using (token.Register(() => Release.TrySetCanceled())) await Release.Task.ConfigureAwait(false);
+                return false;
+            }
+            public void Dispose() { }
+        }
+        private sealed class Reply : IMNNConversationTextProvider, IMNNConversationAsrProvider
+        {
+            public int Calls;
+            public MNNRealtimeCapabilities Capabilities => null;
+            public Task PrepareAsync(CancellationToken token) => Task.CompletedTask;
+            public Task<string> TranscribeAsync(float[] audio, int rate, CancellationToken token) => Task.FromResult("请告诉我今天的天气");
+            public Task GenerateAsync(IReadOnlyList<MNNOpenAIMessage> history, float[] audio, int rate, Func<string, Task> delta, CancellationToken token)
+            { Interlocked.Increment(ref Calls); return delta("收到请求。"); }
+            public void Dispose() { }
+        }
+        private sealed class ListeningRuntime : MNNConversationRuntime
+        {
+            private long _sample;
+            internal ListeningRuntime(MNNConversationPorts ports, MNNRealtimeOutputPipeline output, SlowTurn turn, Reply reply)
+                : base(ports, new MNNConversationOptions { speechOutput = false, endRealtimeOnExitIntent = false, maximumUtteranceSeconds = 2 },
+                    output, MNNRealtimeRoute.CascadedSpeech, new MNNConversationProviders { Model = reply, Asr = reply, Turn = turn }) { }
+            internal void Feed(bool speech, int count)
+            {
+                var frame = new float[512];
+                if (speech) for (int i = 0; i < frame.Length; ++i) frame[i] = (float)(.1 * Math.Sin(i * .1));
+                for (int i = 0; i < count; ++i)
+                {
+                    var wait = Stopwatch.StartNew();
+                    while (_input.HasPendingFrames && wait.ElapsedMilliseconds < 1000) Thread.Sleep(1);
+                    Assert.True(_input.TryWrite(frame, 0, new MNNRealtimeVadUpdate(_sample, speech ? 1 : 0, speech, false, false)));
+                    _sample += 512;
+                }
+            }
+        }
+        [Test]
+        public void RealtimeLoopSendsExactlyOnceWhenEndpointWorkOutlivesCaptureCapacity()
+        {
+            var turn = new SlowTurn(); var reply = new Reply();
+            MNNRealtimeSession session = null;
+            var output = new MNNRealtimeOutputPipeline(new MNNPcmFormat(24000, 1), 512);
+            var ports = new MNNConversationPorts(new Capture(), () => session) { MaximumCaptureAge = Timeout.InfiniteTimeSpan };
+            var runtime = new ListeningRuntime(ports, output, turn, reply);
+            session = new MNNRealtimeSession(runtime, output);
+            try
+            {
+                session.StartAsync().GetAwaiter().GetResult(); ports.SetRealtime(true);
+                runtime.Feed(true, 10); runtime.Feed(false, 18);
+                Assert.True(turn.Entered.Task.Wait(1000), "Semantic endpoint should start on the first pause.");
+                runtime.Feed(false, 90);
+                turn.Release.TrySetResult(true);
+                runtime.Feed(false, 10);
+                var wait = Stopwatch.StartNew();
+                while (Volatile.Read(ref reply.Calls) == 0 && wait.ElapsedMilliseconds < 1500) Thread.Sleep(1);
+                TestContext.WriteLine("realtime requests=" + reply.Calls + "; endpoint silence > 2s capture capacity");
+                Assert.AreEqual(1, reply.Calls, "The real input loop must send the completed sentence once after slow endpoint work.");
+            }
+            finally { session.StopAsync().GetAwaiter().GetResult(); }
+        }
+
+        [Test]
+        public void LongValidationSilenceDoesNotDiscardOrGrowTheUtterance()
+        {
+            var runtime = new Runtime(new Turn());
+            runtime.Append(true, 10);
+            runtime.Append(false, 1200);
+            Assert.True(runtime.Evaluate(), "A delayed worker must still submit the whole sentence after silence reaches capacity.");
+            TestContext.WriteLine("10 speech frames + 1200 silent frames: accepted=True");
         }
         [Test]
         public void NegativeModelCannotHoldACompletedUtteranceUntilRecordingCapacity()

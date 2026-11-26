@@ -439,6 +439,55 @@ python3 Packages/com.eitan.mnn/Tools~/Migration/migrate_siriai_conversation.py -
 不重叠的文本区域，选中标记与模式图标共享中线。对齐回归覆盖 320、480、520、568、
 800 五种宽度，并检查深浅主题的四阶段实际渲染；同输入回滚恢复修改前布局。
 
+
+## 2026-11-17：视觉独立开关
+
+本地 SiriAI 的 **设置 → 视觉 → 启用视觉** 使用现有 `visualPresence` 序列化字段，
+保存后控制摄像头与视觉模型。关闭时同时关闭身份门控、图像上下文和视听拾音，
+避免残留依赖使设置校验失败；这三个子开关在视觉关闭时不可操作。普通语音、唤醒、
+参考说话人提取与重叠语音分离保持各自配置。摄像头、模型路径与身份名单保留。
+视觉开启不依赖声学处理总开关，重新开启视觉不会自动恢复视觉子开关。
+
+对精确匹配 `SiriAIVisionSwitch.files.json` 基线的导入版本执行：
+
+```sh
+python3 Packages/com.eitan.mnn/Tools~/Migration/migrate_siriai_conversation.py --stage vision-switch
+```
+
+本地示例已应用。该 stage 独立保存本轮七文件差异，不修改历史迁移、模型、原生库或 GUID。
+迁移前后 SHA-256 检查确保重复应用零写入，版本不符时拒绝修改。
+54 项 Editor 行为回归通过，覆盖视觉开关、纯音频独立性、保存恢复、视觉源释放、模型选择、
+中文文案及设置事务。原始与回滚源码在同输入下复现关闭后身份门控残留的问题，修改后通过。
+测试使用托管夹具，未验证物理摄像头采集或原生模型推理。
+
+## 摄像头与语音独立采集
+
+`voice-input` 将摄像头预览与人脸语音门控分开：启用视觉默认保留麦克风和持续语音；
+可单独开启“仅在人脸可见时接受语音”。身份验证和视听目标拾音继续要求目标在场。
+关闭视觉时隐藏预览和相关设置，保存后释放摄像头。
+
+```sh
+python3 Packages/com.eitan.mnn/Tools~/Migration/migrate_siriai_conversation.py --stage voice-input
+```
+
+补丁只适用于 sidecar 中的精确导入基线；完整版本检查后再写入，重复执行不写入。
+C930c 摄像头与自带麦克风已验证两种启动顺序，测试只记录帧数与采样数。
+
+
+## 实时存在感知与手动语音
+
+`realtime-presence` 在 `voice-input` 后应用。人脸存在感知只控制实时聆听；
+空格和长按录音、转写、提交不等待目标入镜。目标离开只暂停实时采集，保留用户的模式选择。
+摄像头先读取首帧再检查尺寸；重新打开前等待原设备释放，自动画质超时后在同一设备重试 640×480、15 FPS。
+
+```sh
+python3 Packages/com.eitan.mnn/Tools~/Migration/migrate_siriai_conversation.py --stage realtime-presence
+```
+
+补丁保留全部 `.meta` GUID，校验精确基线，重复执行不写入。
+C930c 与 EasyMic、已有真实人脸检测模型已完成三次启动和重启，持续收到视频帧与麦克风 PCM。
+首帧协商问题有确定性回归覆盖；用户现场的间歇性超时未在硬件测试中重现。
+
 ## 本地语音模型音色选择
 
 匹配 `SiriAISpeechVoices.files.json` 基线的导入可运行 `--stage speech-voices`。
@@ -446,3 +495,173 @@ Runtime Settings 和 Configurable Backend Inspector 使用包级 `GetVoiceOption
 从当前模型导出读取音色 ID，改用选择列表；参考录音模型继续配置 WAV 和转写。
 未安装或元数据损坏时不猜测音色，旧的无效选项提示并回到模型默认。
 详见[语音合成音色选择](../../Documentation~/SpeechVoices.md)。
+
+## Camera startup fallback
+
+For the matching SiriAI import, run:
+
+```sh
+python3 Packages/com.eitan.mnn/Tools~/Migration/migrate_siriai_conversation.py --stage camera-startup
+```
+
+When the initial camera mode times out, automatic quality now reopens the same
+selected device without imposing dimensions or a frame rate. The previous retry
+forced 640×480 at 15 FPS and could remain playing with Unity's provisional 16×16
+buffer. Startup still requires complete readable pixels, permits one retry, and
+releases the previous capture owner before reopening. Manual quality is unchanged.
+
+The opt-in `SiriAIVisualCameraTests.C930cVisualCameraStartsAndReopensDuringMicrophoneCapture`
+checks readable frames, simultaneous microphone capture, release/reopen, and
+recovery after a forced first-attempt stall on the connected C930c. It stores
+counters only. Managed fault injection separately checks a device rejecting both
+imposed modes. Current hardware checks do not reproduce the original intermittent
+stall; they verify startup, fallback and continued capture. No models are downloaded.
+
+The migration checks complete file hashes, rejects partial/edited imports before
+writing, and makes no changes when repeated. Existing asset GUIDs are preserved.
+
+## Camera startup and shutdown ordering
+
+After `camera-startup`, matching imports can run:
+
+```sh
+python3 Packages/com.eitan.mnn/Tools~/Migration/migrate_siriai_conversation.py --stage camera-lifecycle
+```
+
+SiriAI now waits for audio to finish opening before starting visual presence, and
+finishes visual preparation before loading the conversation models. Disabling or
+destroying the chat releases its camera immediately, even while audio shutdown is
+pending. This removes overlapping device startup and delayed camera ownership.
+
+Two controlled regressions fail on the previous source and restored source, and
+pass with this change; the surrounding conversation lifecycle checks also pass.
+Actual-scene verification now uses explicit Editor Play transitions: the former
+opt-in NUnit coroutine replayed startup during domain reload and has been removed.
+The macOS camera authorization section below records the full-scene hardware
+result and the independently launched Editor used for it.
+
+The migration checks complete hashes, rejects partial or edited imports before
+writing, and preserves existing asset GUIDs. Repeating it makes no changes.
+
+## macOS camera authorization and Unity Hub
+
+For an import matching `SiriAICameraAuthorization.files.json` after `camera-lifecycle`:
+
+```sh
+python3 Packages/com.eitan.mnn/Tools~/Migration/migrate_siriai_conversation.py --stage camera-authorization
+```
+
+A macOS launch through Unity Hub can leave `WebCamTexture` playing at 16×16
+without delivering pixels. In the reproduced failure, TCC attributed capture to
+`com.unity3d.unityhub` and refused camera prompting because the hardened Hub
+process lacked `com.apple.security.device.camera`. Unity 2021's legacy
+`HasUserAuthorization(WebCam)` still returned true. Changing FPS or startup
+ordering cannot authorize that launch.
+
+Quit the existing project Editor, then double-click the imported sample's
+`Tools~/Testing/open_editor_macos.command`. It resolves the project's installed
+Editor and opens it through LaunchServices with the project path; an existing
+project lock makes it stop before launching. For a custom Editor installation,
+set `UNITY_EDITOR_APP` to its `.app` path. macOS can then use the Editor's own
+camera identity. Allow camera access if prompted. The launcher does not alter
+Unity Hub, signatures, entitlements, or privacy databases.
+
+The sample now reads real AVFoundation camera authorization through managed
+Objective-C interop on macOS, shared by capture and the camera settings status.
+If a stream receives no frames while authorization remains ungranted, it reports
+an actionable permission failure and skips the ineffective mode retry.
+Authorized cameras retain readable-pixel checks and bounded mode fallback.
+No C++ code, native bridge, custom exports, or MNN changes were added.
+
+Validation on the actual SiriAI scene with its saved EasyMic, camera and model
+settings completed two Play cycles in the same independent Editor: each stream
+was 1280×720 with 921600 complete pixels; two-second frame counts were 47 and 48;
+both stops released the camera. The prior Hub-attributed launch failed with the
+reported FPS=0 timeout and explicit TCC entitlement errors. Managed fault injection
+also verifies the authorization error and authorized fallback. These results
+supersede the earlier locked-machine hardware limitation above. No recordings or
+model downloads are part of the check. Existing native model loading is not a
+validation of direct official MNN C++ calls.
+
+The migration checks exact file hashes, rejects partial or edited imports before
+writing, preserves GUIDs, and makes no changes when repeated.
+
+
+## 无人在场时的休眠与摄像头授权
+
+`presence-sleep` 为光球增加去饱和、降低亮度和约六秒一次的呼吸动画；暂停无人时的自动音频与 ASR，目标界面降至 12 FPS。摄像头保持连接并以低频分析等待返回；空闲后每次休眠只清理一次无引用资源和 GC，手动录音与返回可恢复。默认视觉关闭、图像上下文偏好启用，原有用户选择保留。macOS 引导增加可选摄像头授权和官方 AVFoundation 回调，Player 补齐用途说明。
+
+在已完成 `camera-authorization`、精确匹配 `SiriAIPresenceSleep.files.json` 的样例上运行：
+
+```sh
+python3 Packages/com.eitan.mnn/Tools~/Migration/migrate_siriai_conversation.py --stage presence-sleep
+```
+
+升级共享 package 后再应用本阶段；此 stage 只更新样例。保留已有 GUID，完整哈希不匹配时零写入，重复应用零写入。详情见样例 `Documentation~/PresenceSleep.md`。
+
+`--stage sleep-scene` applies the actual SiriAI scene defaults (camera off, image context on, Dimmed), camera-off inactivity sleep, and manual wake after `presence-sleep`. It preserves saved camera choices; select Dimmed standby in existing saved settings. Includes regression checks for both serialized owners and idle sleep/wake without a camera.
+
+`--stage presence-feedback` follows `sleep-scene`: realtime visual absence immediately fades UI and the full orb to 25% opacity, including desktop alpha; actual sleep hides both, and presence restores them. The sample removes the separate Dimmed standby selector and defaults to Hidden. Grace keeps the current turn without delaying feedback. Manual mode and settings stay accessible.
+
+`--stage chat-follow` follows `presence-feedback`: non-realtime conversations share the UI/orb presence fade. New and streaming messages follow the bottom; transcript/window gestures interrupt following, history browsing stays put, and a circular liquid-glass down-arrow jumps to the latest message and resumes following.
+
+`--stage presence-buffer` follows `chat-follow`: visual departure must remain stable for 0.65s and arrival for 0.4s after detector confirmation before shared UI/orb fading begins. Opposite observations cancel pending transitions and restart the continuous timer. Actual sleep hides without an additional delay; settings/onboarding stay accessible.
+
+`--stage fast-return` follows `presence-buffer`: the first accepted face detection (Acquiring) restores the visual target, and UI/orb fade-in starts that frame without extra arrival debounce. Departure retains its 0.65s continuous buffer; voice admission still requires its configured confirmation.
+
+## 目标拾音与声纹协作
+
+`python3 Packages/com.eitan.mnn/Tools~/Migration/migrate_siriai_conversation.py --stage target-speech`
+更新 SiriAI 导入中的目标模型预加载、同步采集时间和唯一声纹/分离所有权。
+此迁移基于当前导入的逐文件 SHA-256；不匹配时不写入，重复运行保持幂等。
+包内目标会话、视觉裁剪源及时间戳 API 随包源码更新，详见 `Documentation~/MultimodalInteraction.md`。
+
+## 麦克风监测与自动回退
+
+完成 `target-speech` 后，运行
+`python3 Packages/com.eitan.mnn/Tools~/Migration/migrate_siriai_conversation.py --stage microphone-recovery`。
+声音设置新增识别前实时输入波形、当前设备与采集状态。设备断开或停止送入 PCM 时，
+自动依次尝试其他输入；全部失败时每秒重新发现设备，同一失败设备至少间隔 5 秒再试。
+该迁移严格校验完整文件哈希，支持重复运行；独立修改或部分迁移会在写入前拒绝。
+
+## 视听设置分类、自动说话人与录入向导
+
+`--stage speech-vision-settings` 基于当前已完成的 SiriAI 导入，整理视觉与音频设置，
+让视听拾音、参考提取与声纹模型复用现有选择器，并提供本机人脸/声纹录入、更新、
+允许/禁用和删除。包与导入的源码一起校验；整组 SHA256 不匹配时不写入。
+修复静音尾段丢弃整句，以及端点模型取消超时后不继续验证的问题。默认每轮自动
+选择说话人，录入只用于可选交互限制。详见 `Documentation~/SpeechVisionSettings.md`。
+
+## 视觉目标聚焦、联合 VAD 与人脸录入引导
+
+完成 `speech-vision-settings` 后，运行
+`python3 Packages/com.eitan.mnn/Tools~/Migration/migrate_siriai_conversation.py --stage visual-speech-focus`。
+权限统一为“镜头内任何人”“镜头内目标说话人”“仅已录入人脸”。自动目标融合人脸
+突出程度、相对远近与中心位置，唇动及粗略头部朝向与音频 VAD 联合决定启动和结束；
+不使用眼球注视。复用现有视听提取模型选择器，录入引导支持等比预览、分步采集、
+确认、重录、取消及管理。包与导入源码共用整组哈希校验，重复运行不重复应用；
+独立修改或部分迁移会在写入前拒绝。启发式阈值尚未实拍标定，见 `Documentation~/SpeechVisionSettings.md`。
+
+## 说话收尾、朝向舒适区与人员管理
+
+已应用 `visual-speech-focus` 并具有对应当前源码的本地工程可执行：
+
+```bash
+python3 Packages/com.eitan.mnn/Tools~/Migration/migrate_siriai_conversation.py --stage speech-comfort
+```
+
+此阶段移动两个语义开关到“对话”，增加独立人员管理、姓名与本地人脸缩略图，
+修复慢端点处理期间尾部静音填满容量后丢句，改善头姿容差、唇动位移补偿和目标尺度连续性。
+它同时更新共享托管核心与本地导入样例；不包含模型、原生桥或 C++ 变更。
+逐文件哈希在写入前拒绝不匹配/混合版本；重复执行无变化。此增量不会补齐缺失的原样例或其他阶段。
+验证范围及实际环境限制见 [视听设置与人员管理](../../Documentation~/SpeechVisionSettings.md)。
+
+## 人员独立记忆与后台总结
+
+在已具有本次基线源码的本地导入上执行：
+
+```bash
+python3 Packages/com.eitan.mnn/Tools~/Migration/migrate_siriai_conversation.py --stage personal-memory
+```
+
+补丁仅同步 SiriAI 产品页面、身份接线与包内薄适配器；底层 `MNNPersonalMemory`、可选组件与实时运行时由 package 提供。按精确文件 SHA 校验并允许幂等重跑，不接受部分迁移。基线文件和现有 `.meta` GUID 保留；不下载模型。实现与验证边界见[人员长期记忆](../../Documentation~/PersonalMemory.md)。

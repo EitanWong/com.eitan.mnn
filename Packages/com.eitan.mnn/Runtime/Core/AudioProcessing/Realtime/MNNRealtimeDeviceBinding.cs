@@ -16,6 +16,7 @@ namespace MNN.Unity
         public virtual MNNPlaybackWaveform Waveform => null;
         public virtual bool SpeechMayBeAudible => false;
         public virtual Exception Fault => null;
+        public virtual Exception MicrophoneFault => null;
         public virtual float? SpeechVolume => null;
         public abstract MNNRealtimeDeviceSnapshot ReadState();
         public abstract void ValidateFresh();

@@ -1,0 +1,790 @@
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/EasyMic/SiriAICapturePort.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/EasyMic/SiriAICapturePort.cs
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/EasyMic/SiriAICapturePort.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/EasyMic/SiriAICapturePort.cs
+@@ -14,6 +14,7 @@
+         public long DroppedCaptureBlocks => _shared.DroppedCaptureBlocks;
+         public bool HasPendingCaptureFrames => _shared.HasPendingCaptureFrames;
+         public Exception Fault => _shared.Fault;
++        internal MNNMicrophoneMonitor Microphone => _shared.Microphone;
+         internal bool Accepting { get => _shared.Accepting; set => _shared.Accepting = value; }
+         public Task PauseCaptureAsync(CancellationToken token) => _shared.PauseCaptureAsync(token);
+         public bool TryReadCapture(float[] destination, int offset, out MNNAudioFrameInfo info, out int count) => _shared.TryReadCapture(destination, offset, out info, out count);
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/EasyMic/SiriAIEasyMicAudio.DeviceBinding.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/EasyMic/SiriAIEasyMicAudio.DeviceBinding.cs
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/EasyMic/SiriAIEasyMicAudio.DeviceBinding.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/EasyMic/SiriAIEasyMicAudio.DeviceBinding.cs
+@@ -22,6 +22,7 @@
+             public override MNNPcmFormat OutputFormat => _owner._source == null ? new MNNPcmFormat(16000, 1) : new MNNPcmFormat(_owner._source.SampleRate, _owner._source.Channels);
+             public override int ReferenceBlockFrames => Math.Max(1, OutputFormat.SampleRate / 100);
+             public override Exception Fault => _reference?.Fault ?? _owner._capture?.Fault ?? _owner._pull?.Fault ?? _feeder?.Fault;
++            public override Exception MicrophoneFault => _owner._capture?.Fault;
+             public override MNNPlaybackWaveform Waveform => _owner._pull?.SharedWaveform;
+             public override Task RequestPermissionAsync(CancellationToken token) => _owner.MicrophoneAccess.EnsureAsync(token);
+             public override bool SpeechMayBeAudible => _owner._pull?.MayHaveAudibleSpeech == true;
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/EasyMic/SiriAIEasyMicAudio.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/EasyMic/SiriAIEasyMicAudio.cs
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/EasyMic/SiriAIEasyMicAudio.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/EasyMic/SiriAIEasyMicAudio.cs
+@@ -51,6 +51,11 @@
+         public EasyMicrophone Microphone => microphone;
+         public PlaybackAudioSourceBehaviour Playback => playback;
+         public bool IsCapturing => _microphone != null && _microphone.IsRecording;
++        public override MNNMicrophoneMonitor MicrophoneMonitor => _capture?.Microphone;
++        public override bool SupportsMicrophoneRecovery => true;
++        public override bool IsMicrophoneRecording => IsCapturing;
++        public override string ActiveMicrophoneName => _sessionAudioSettings?.inputDevice ?? "";
++        protected override Exception MicrophoneFault => _deviceSession?.MicrophoneFault ?? _capture?.Fault;
+         public override IMNNAudioCaptureSource Capture => _captureProxy ?? (_captureProxy = new CaptureProxy(this));
+         public override MNNRealtimeOutputPipeline Output => _output;
+         public override Exception Fault => _deviceSession?.Fault;
+@@ -93,6 +98,11 @@
+             _microphone.ApplyMicrophoneOptions(options, false); _playback.PlayOnAwake = false;
+         }
+         public override async Task<MNNRealtimeOutputPipeline> OpenAsync(CancellationToken token)
++        {
++            await MicrophoneAccess.EnsureAsync(token);
++            return await OpenMicrophoneWithFallbackAsync(OpenMicrophoneAttemptAsync, token);
++        }
++        private async Task<MNNRealtimeOutputPipeline> OpenMicrophoneAttemptAsync(CancellationToken token)
+         {
+             ResolveComponents();
+             var session = DeviceSession;
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/SiriAIAudioBackendRouter.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/SiriAIAudioBackendRouter.cs
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/SiriAIAudioBackendRouter.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/SiriAIAudioBackendRouter.cs
+@@ -139,8 +139,9 @@
+             // Staging can fail before the device opens. The acquired endpoint still
+             // belongs to this attempt and must be reset after the caller closes it.
+             _opened = true;
+-            _active.StageAudioSettings(settings);
+-            base.StageAudioSettings(_active.ReadAudioSettings());
++            if (_active.SupportsMicrophoneRecovery) _active.StageRuntimeAudioSettings(settings);
++            else _active.StageAudioSettings(settings);
++            StageRuntimeAudioSettings(_active.ReadAudioSettings());
+             _active.gameObject.SetActive(true);
+             return await _active.OpenAsync(token);
+         }
+@@ -154,6 +155,14 @@
+         public override IMNNAudioCaptureSource Capture => this;
+         public override MNNRealtimeOutputPipeline Output => _active?.Output;
+         public override Exception Fault => _active?.Fault;
++        public override MNNMicrophoneMonitor MicrophoneMonitor => _active?.MicrophoneMonitor;
++        public override bool IsMicrophoneRecording => _active?.IsMicrophoneRecording == true;
++        public override string ActiveMicrophoneName => _active?.ActiveMicrophoneName ?? "";
++        public override string MicrophoneRecoveryStatus { get => _active?.MicrophoneRecoveryStatus; protected set { } }
++        public override string MicrophoneProcessingNotice { get => _active?.MicrophoneProcessingNotice; protected set { } }
++        public override bool NeedsMicrophoneRecovery => _active?.NeedsMicrophoneRecovery == true;
++        public override bool SupportsMicrophoneRecovery => _active?.SupportsMicrophoneRecovery == true;
++        public override void MarkMicrophoneFailed() => _active?.MarkMicrophoneFailed();
+         internal override SiriAIModelDownloadProgress.Snapshot AudioPreparationDownloads => _active?.AudioPreparationDownloads;
+         public override MNNRealtimeCapabilities Capabilities => Current.Capabilities;
+         public override bool CanInterruptSpeech => _active?.CanInterruptSpeech ?? false;
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/SiriAIAudioEndpoint.Microphone.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/SiriAIAudioEndpoint.Microphone.cs
+new file mode 100644
+--- /dev/null
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/SiriAIAudioEndpoint.Microphone.cs
+@@ -0,0 +1,115 @@
++using System;
++using System.Diagnostics;
++using System.Linq;
++using System.Threading;
++using System.Threading.Tasks;
++using MNN.Unity;
++
++namespace MNN.Samples.SiriAI
++{
++    public abstract partial class SiriAIAudioEndpoint
++    {
++        private readonly MNNMicrophoneFallback _microphoneFallback = new MNNMicrophoneFallback();
++        private double _microphoneOpenedAt;
++        private double? _microphoneObservedStallAt;
++        private readonly float[] _microphoneHealthPoints = new float[MNNMicrophoneMonitor.PointCount];
++        public virtual MNNMicrophoneMonitor MicrophoneMonitor => null;
++        public virtual bool IsMicrophoneRecording => false;
++        public virtual string ActiveMicrophoneName => "";
++        public virtual string MicrophoneRecoveryStatus { get; protected set; }
++        public virtual string MicrophoneProcessingNotice { get; protected set; }
++        protected virtual Exception MicrophoneFault => null;
++        public virtual bool SupportsMicrophoneRecovery => false;
++        internal void StageRuntimeAudioSettings(SiriAIAudioSettings settings)
++        {
++            settings.Validate();
++            PendingAudioSettings = settings.Snapshot();
++        }
++        private static double MicrophoneNow => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
++
++        public virtual bool NeedsMicrophoneRecovery
++        {
++            get
++            {
++                if (MicrophoneMonitor == null) return false;
++                if (MicrophoneFault != null) return true;
++                if (Fault != null) return false;
++                if (!IsMicrophoneRecording) return true;
++                if (MicrophoneNow - _microphoneOpenedAt < 3) return false;
++                var state = MicrophoneMonitor.Read(_microphoneHealthPoints, Stopwatch.GetTimestamp());
++                if (state.AgeSeconds <= 3) { _microphoneObservedStallAt = null; return false; }
++                // A resumed Unity main thread must get a polling turn before a healthy input is replaced.
++                if (!_microphoneObservedStallAt.HasValue) _microphoneObservedStallAt = MicrophoneNow;
++                return MicrophoneNow - _microphoneObservedStallAt.Value >= .5;
++            }
++        }
++
++        public virtual void MarkMicrophoneFailed()
++        {
++            _microphoneFallback.Failed(ActiveMicrophoneName, MicrophoneNow);
++            MicrophoneRecoveryStatus = "Microphone interrupted · switching input…";
++        }
++
++        /// <summary>Retry capture failures only. Permission, processing, speaker and cleanup failures stay visible.</summary>
++        protected async Task<MNNRealtimeOutputPipeline> OpenMicrophoneWithFallbackAsync(
++            Func<CancellationToken, Task<MNNRealtimeOutputPipeline>> openAttempt, CancellationToken token)
++        {
++            RestoreSavedAudioSettings();
++            var requested = ReadAudioSettings().Snapshot();
++            while (true)
++            {
++                token.ThrowIfCancellationRequested();
++                var access = GetAudioSettingsAccess(requested);
++                var ids = access.inputs.Where(device => !string.IsNullOrEmpty(device.id)).Select(device => device.id).Distinct().ToArray();
++                string selected = _microphoneFallback.Select(requested.inputDevice, ids, MicrophoneNow);
++                if (selected == null)
++                {
++                    MicrophoneRecoveryStatus = "No working microphone yet · retrying automatically…";
++                    await Task.Delay(1000, token);
++                    continue;
++                }
++                var effective = requested.Snapshot();
++                effective.inputDevice = selected;
++                var device = access.inputs.First(item => item.id == selected);
++                if (Array.IndexOf(device.channels, effective.inputChannels) < 0)
++                    effective.inputChannels = device.channels.Contains(1) ? 1 : device.channels.First();
++                var selectedAccess = GetAudioSettingsAccess(effective);
++                if (effective.directional && !selectedAccess.directional.available)
++                {
++                    effective.directional = false;
++                    MicrophoneProcessingNotice = "Directional pickup is unavailable on the fallback microphone.";
++                }
++                else MicrophoneProcessingNotice = null;
++                if (!access.outputs.Exists(output => output.id == effective.outputDevice))
++                {
++                    var output = access.outputs.Find(candidate => candidate.id == "");
++                    if (output != null)
++                    {
++                        effective.outputDevice = output.id;
++                        MicrophoneProcessingNotice = MicrophoneProcessingNotice == null ?
++                            "Previous speaker unavailable · using system default." :
++                            "Fallback microphone has no directional pickup; speaker uses system default.";
++                    }
++                }
++                // Runtime route only: automatic recovery never overwrites saved preferences.
++                PendingAudioSettings = effective;
++                MicrophoneRecoveryStatus = "Connecting microphone…";
++                try
++                {
++                    var output = await openAttempt(token);
++                    _microphoneOpenedAt = MicrophoneNow;
++                    _microphoneObservedStallAt = null;
++                    MicrophoneRecoveryStatus = null;
++                    return output;
++                }
++                catch (MNNMicrophoneUnavailableException)
++                {
++                    _microphoneFallback.Failed(selected, MicrophoneNow);
++                    MicrophoneRecoveryStatus = "Microphone interrupted · switching input…";
++                    await CloseAsync();
++                    ResetForRetry();
++                }
++            }
++        }
++    }
++}
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/SiriAIAudioEndpoint.Microphone.cs.meta b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/SiriAIAudioEndpoint.Microphone.cs.meta
+new file mode 100644
+--- /dev/null
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/SiriAIAudioEndpoint.Microphone.cs.meta
+@@ -0,0 +1,11 @@
++fileFormatVersion: 2
++guid: 046a79ec64da4569a848fe37594ea958
++MonoImporter:
++  externalObjects: {}
++  serializedVersion: 2
++  defaultReferences: []
++  executionOrder: 0
++  icon: {instanceID: 0}
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/SiriAIAudioEndpoint.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/SiriAIAudioEndpoint.cs
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/SiriAIAudioEndpoint.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/SiriAIAudioEndpoint.cs
+@@ -8,7 +8,7 @@
+ namespace MNN.Samples.SiriAI
+ {
+     /// <summary>One session's audio ownership boundary. Concrete providers own separate input/output objects.</summary>
+-    public abstract class SiriAIAudioEndpoint : MonoBehaviour
++    public abstract partial class SiriAIAudioEndpoint : MonoBehaviour
+     {
+         public virtual SiriAIAudioBackend? BackendKind => null;
+         public virtual string BackendId => BackendKind == SiriAIAudioBackend.Unity ? "unity" : BackendKind == SiriAIAudioBackend.EasyMic ? "easymic" : null;
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/Unity/SiriAIUnityAudio.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/Unity/SiriAIUnityAudio.cs
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/Unity/SiriAIUnityAudio.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/Unity/SiriAIUnityAudio.cs
+@@ -22,6 +22,11 @@
+         public override SiriAIAudioBackend? BackendKind => SiriAIAudioBackend.Unity;
+         public MNNUnityMicrophoneCapture Microphone => microphone;
+         public MNNRealtimeAudioDevice Playback => playback;
++        public override MNNMicrophoneMonitor MicrophoneMonitor => microphone != null ? microphone.Monitor : null;
++        public override bool SupportsMicrophoneRecovery => true;
++        public override bool IsMicrophoneRecording => microphone != null && (microphone.IsCapturing || microphone.IsWaitingForBuffer);
++        public override string ActiveMicrophoneName => microphone != null ? microphone.DeviceName : "";
++        protected override Exception MicrophoneFault => _deviceSession?.MicrophoneFault ?? (microphone != null ? microphone.Fault : null);
+         public override IMNNAudioCaptureSource Capture => _captureProxy ?? (_captureProxy = new CaptureProxy(this));
+         public override MNNRealtimeOutputPipeline Output => _deviceSession?.Output;
+         public override Exception Fault => _deviceSession?.Fault ?? microphone?.Fault ?? playback?.Fault;
+@@ -55,6 +60,11 @@
+             microphone = input; playback = output; _binding = null; _deviceSession = null;
+         }
+         public override async Task<MNNRealtimeOutputPipeline> OpenAsync(CancellationToken token)
++        {
++            await DeviceBinding.RequestPermissionAsync(token);
++            return await OpenMicrophoneWithFallbackAsync(OpenMicrophoneAttemptAsync, token);
++        }
++        private async Task<MNNRealtimeOutputPipeline> OpenMicrophoneAttemptAsync(CancellationToken token)
+         {
+             try
+             {
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Microphone.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Microphone.cs
+new file mode 100644
+--- /dev/null
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Microphone.cs
+@@ -0,0 +1,46 @@
++using System;
++using System.Threading.Tasks;
++
++namespace MNN.Samples.SiriAI
++{
++    public sealed partial class SiriAIChat
++    {
++        private Task _microphoneRecoveryTask;
++        private float[] _microphoneTargetIdentity;
++        public bool IsRecoveringMicrophone => _microphoneRecoveryTask != null && !_microphoneRecoveryTask.IsCompleted;
++
++        private bool TickMicrophoneRecovery()
++        {
++            if (IsRecoveringMicrophone) return true;
++            if (!_preparationSucceeded || _faultReported || _preparationFailure != null || _stopTask != null || IsRetryingPreparation || IsResettingConversation ||
++                _audio == null || !_audio.SupportsMicrophoneRecovery || !_audio.NeedsMicrophoneRecovery) return false;
++            bool resumeListening = IsRealtimeConversation;
++            _audio.MarkMicrophoneFailed();
++            var completion = new TaskCompletionSource<bool>();
++            _microphoneRecoveryTask = _retryTask = completion.Task;
++            _ = RecoverMicrophoneAsync(completion, resumeListening);
++            return true;
++        }
++
++        private async Task RecoverMicrophoneAsync(TaskCompletionSource<bool> completion, bool resumeListening)
++        {
++            try
++            {
++                if (_targetSpeech != null)
++                    _microphoneTargetIdentity = await _targetSpeech.CaptureTargetIdentityAsync(_lifetime.Token);
++                // Join old capture/model workers before negotiating a different rate or channel count.
++                await StopConversationAsync(ignoreReleasedSessionFault: true);
++                if (!isActiveAndEnabled) throw new OperationCanceledException();
++                await RecreateConversationAsync();
++                if (resumeListening) await SetRealtimeConversationAsync(true);
++            }
++            catch (OperationCanceledException) { }
++            catch (Exception error)
++            {
++                ReportError(error);
++                SetStage(SiriAIChatStage.Error);
++            }
++            finally { _microphoneTargetIdentity = null; completion.TrySetResult(true); }
++        }
++    }
++}
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Microphone.cs.meta b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Microphone.cs.meta
+new file mode 100644
+--- /dev/null
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Microphone.cs.meta
+@@ -0,0 +1,11 @@
++fileFormatVersion: 2
++guid: 129505c0e41d42c4b21f3d7ab5d23eff
++MonoImporter:
++  externalObjects: {}
++  serializedVersion: 2
++  defaultReferences: []
++  executionOrder: 0
++  icon: {instanceID: 0}
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.TargetSpeech.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.TargetSpeech.cs
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.TargetSpeech.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.TargetSpeech.cs
+@@ -24,6 +24,12 @@
+             var prepared = await Task.Run(() => MNNTargetSpeechSession.Load(root,
+                 settings, acoustic.ToShared(), token), token);
+             if (token.IsCancellationRequested) { await prepared.ReleaseAsync(); token.ThrowIfCancellationRequested(); }
++            try
++            {
++                if (_microphoneTargetIdentity != null)
++                    await prepared.RestoreTargetIdentityAsync(_microphoneTargetIdentity, token);
++            }
++            catch { await prepared.ReleaseAsync(); throw; }
+             _targetSpeech = prepared;
+             _context.TargetSpeech = prepared;
+             _interaction.ConfigureTargetSpeech(prepared);
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.cs
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.cs
+@@ -496,6 +496,7 @@
+ 
+         private void Update()
+         {
++            if (TickMicrophoneRecovery()) return;
+             _backgroundReply?.ObservePresentation(_context?.Output);
+             UpdateInteractionPresence();
+             UpdateAcousticWake();
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Audio.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Audio.cs
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Audio.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Audio.cs
+@@ -35,6 +35,7 @@
+                     }), access.backends.Select(item => item.Value).ToArray());
+             AddAudioDeviceField("Microphone input", access.inputReason, access.inputs, () => _settingsDraft.Audio.inputDevice,
+                 value => _settingsDraft.Audio.inputDevice = value, access.canSelectInput);
++            BuildMicrophoneMonitor();
+             var selectedInput = access.inputs.Find(device => device.id == _settingsDraft.Audio.inputDevice);
+             if (selectedInput != null && selectedInput.channels.Length > 1)
+                 AddEnumField("Capture channels", "Directional pickup requires a synchronized microphone array.",
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Microphone.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Microphone.cs
+new file mode 100644
+--- /dev/null
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Microphone.cs
+@@ -0,0 +1,69 @@
++using System;
++using System.Diagnostics;
++using MNN.Unity;
++using UnityEngine;
++using UnityEngine.UI;
++
++namespace MNN.Samples.SiriAI
++{
++    public sealed partial class SiriAIChatView
++    {
++        private SiriAIMicrophoneWaveform _microphoneWaveform;
++        private Text _microphoneStatus, _microphoneDevice;
++        private readonly float[] _microphonePoints = new float[MNNMicrophoneMonitor.PointCount];
++        private float _nextMicrophoneRefresh;
++
++        private void BuildMicrophoneMonitor()
++        {
++            AddSettingsTitle("Microphone activity", "Live input before speech recognition. Silence does not trigger device switching.");
++            var card = RectObject("Microphone Monitor", _settingsContent);
++            FixedHeight(card.gameObject, 180);
++            var background = card.gameObject.AddComponent<Image>();
++            background.color = GlassInset; background.raycastTarget = false;
++            _microphoneStatus = Label(card, "Microphone is not active", 17, Ink, false);
++            _microphoneStatus.name = "Microphone Status";
++            _microphoneDevice = Label(card, "", 14, Muted, false);
++            _microphoneDevice.name = "Active Microphone";
++            PlaceMicrophoneLabel(_microphoneStatus.rectTransform, -10, -38);
++            PlaceMicrophoneLabel(_microphoneDevice.rectTransform, -42, -108);
++            var wave = RectObject("Live Microphone Waveform", card);
++            wave.anchorMin = Vector2.zero; wave.anchorMax = new Vector2(1, 0);
++            wave.offsetMin = new Vector2(14, 10); wave.offsetMax = new Vector2(-14, 66);
++            _microphoneWaveform = wave.gameObject.AddComponent<SiriAIMicrophoneWaveform>();
++            _microphoneWaveform.raycastTarget = false;
++            _nextMicrophoneRefresh = 0;
++            TickMicrophoneMonitor();
++        }
++
++        private static void PlaceMicrophoneLabel(RectTransform rect, float top, float bottom)
++        {
++            rect.anchorMin = Vector2.up; rect.anchorMax = Vector2.one;
++            rect.offsetMin = new Vector2(14, bottom); rect.offsetMax = new Vector2(-14, top);
++        }
++
++        private void TickMicrophoneMonitor()
++        {
++            if (!IsSettingsOpen || _settingsTab != 3 || _microphoneWaveform == null ||
++                Time.unscaledTime < _nextMicrophoneRefresh) return;
++            _nextMicrophoneRefresh = Time.unscaledTime + 1f / 15;
++            var endpoint = _chat != null ? _chat.AudioEndpoint : null;
++            var monitor = !_editorPreview ? endpoint?.MicrophoneMonitor : null;
++            var snapshot = monitor != null ? monitor.Read(_microphonePoints, Stopwatch.GetTimestamp()) : default;
++            bool active = monitor != null && endpoint.IsMicrophoneRecording && snapshot.IsFresh;
++            if (!active) Array.Clear(_microphonePoints, 0, _microphonePoints.Length);
++            string status = _editorPreview ? "Preview only. Microphone is not started." :
++                !string.IsNullOrEmpty(endpoint?.MicrophoneRecoveryStatus) ? endpoint.MicrophoneRecoveryStatus :
++                _chat != null && _chat.IsRecoveringMicrophone ? "Microphone interrupted · switching input…" :
++                active ? snapshot.Rms >= .001f ? "Receiving microphone audio" : "Quiet · microphone input is active" :
++                endpoint?.IsMicrophoneRecording == true ? "No fresh microphone audio" : "Microphone is not active";
++            _microphoneStatus.text = Localize(status);
++            if (active) _microphoneStatus.text += " · " + (20 * Math.Log10(Math.Max(1e-6, snapshot.Rms))).ToString("0") + " dBFS";
++            string device = endpoint?.ActiveMicrophoneName;
++            _microphoneDevice.text = Localize("Active microphone") + ": " + (string.IsNullOrEmpty(device) ? "—" : device);
++            if (!string.IsNullOrEmpty(endpoint?.MicrophoneProcessingNotice))
++                _microphoneDevice.text += "\n" + Localize(endpoint.MicrophoneProcessingNotice);
++            _microphoneWaveform.color = active ? new Color(.25f, .82f, .57f) : Muted;
++            _microphoneWaveform.SetSamples(_microphonePoints);
++        }
++    }
++}
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Microphone.cs.meta b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Microphone.cs.meta
+new file mode 100644
+--- /dev/null
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Microphone.cs.meta
+@@ -0,0 +1,11 @@
++fileFormatVersion: 2
++guid: c9f4845e3ea441299d9906d8b0706981
++MonoImporter:
++  externalObjects: {}
++  serializedVersion: 2
++  defaultReferences: []
++  executionOrder: 0
++  icon: {instanceID: 0}
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.cs
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.cs
+@@ -297,6 +297,7 @@
+             TickSettingsNotification(Time.realtimeSinceStartup);
+             NotifyHarnessCompletions();
+             TickDiagnostics();
++            TickMicrophoneMonitor();
+             TickHarnessSettings();
+             TickTaskCenter();
+             TickQualityPrompt();
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/UI/SiriAIMicrophoneWaveform.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/UI/SiriAIMicrophoneWaveform.cs
+new file mode 100644
+--- /dev/null
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/UI/SiriAIMicrophoneWaveform.cs
+@@ -0,0 +1,39 @@
++using UnityEngine;
++using UnityEngine.UI;
++
++namespace MNN.Samples.SiriAI
++{
++    /// <summary>Measured signed PCM only; a quiet or expired source draws a flat line.</summary>
++    [RequireComponent(typeof(CanvasRenderer))]
++    public sealed class SiriAIMicrophoneWaveform : MaskableGraphic
++    {
++        private readonly float[] _samples = new float[64];
++        public void SetSamples(float[] samples)
++        {
++            System.Array.Copy(samples, _samples, _samples.Length);
++            SetVerticesDirty();
++        }
++
++        protected override void OnPopulateMesh(VertexHelper mesh)
++        {
++            mesh.Clear();
++            var rect = GetPixelAdjustedRect();
++            for (int i = 1; i < _samples.Length; ++i)
++            {
++                var a = new Vector2(rect.xMin + rect.width * (i - 1) / 63,
++                    rect.center.y + Mathf.Clamp(_samples[i - 1] * 4, -1, 1) * rect.height * .45f);
++                var b = new Vector2(rect.xMin + rect.width * i / 63,
++                    rect.center.y + Mathf.Clamp(_samples[i] * 4, -1, 1) * rect.height * .45f);
++                var delta = b - a;
++                var normal = new Vector2(-delta.y, delta.x).normalized;
++                int first = mesh.currentVertCount;
++                mesh.AddVert(a - normal, color, Vector2.zero);
++                mesh.AddVert(a + normal, color, Vector2.zero);
++                mesh.AddVert(b + normal, color, Vector2.zero);
++                mesh.AddVert(b - normal, color, Vector2.zero);
++                mesh.AddTriangle(first, first + 1, first + 2);
++                mesh.AddTriangle(first, first + 2, first + 3);
++            }
++        }
++    }
++}
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/UI/SiriAIMicrophoneWaveform.cs.meta b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/UI/SiriAIMicrophoneWaveform.cs.meta
+new file mode 100644
+--- /dev/null
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/UI/SiriAIMicrophoneWaveform.cs.meta
+@@ -0,0 +1,11 @@
++fileFormatVersion: 2
++guid: 5df9d34d8e204748a75f64de9da8e696
++MonoImporter:
++  externalObjects: {}
++  serializedVersion: 2
++  defaultReferences: []
++  executionOrder: 0
++  icon: {instanceID: 0}
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Core/Presentation/SiriAILocalization.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Core/Presentation/SiriAILocalization.cs
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Core/Presentation/SiriAILocalization.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Core/Presentation/SiriAILocalization.cs
+@@ -8,6 +8,20 @@
+     {
+         private static readonly Dictionary<string, string> Chinese = new Dictionary<string, string>
+         {
++            { "Microphone activity", "实时麦克风" },
++            { "Live input before speech recognition. Silence does not trigger device switching.", "显示识别前的实时输入；环境安静不会触发设备切换。" },
++            { "Microphone is not active", "麦克风未启动" },
++            { "Preview only. Microphone is not started.", "仅预览，未启动麦克风。" },
++            { "Receiving microphone audio", "正在接收麦克风声音" },
++            { "Quiet · microphone input is active", "当前安静 · 麦克风输入正常" },
++            { "No fresh microphone audio", "未收到新的麦克风数据" },
++            { "Active microphone", "当前麦克风" },
++            { "Microphone interrupted · switching input…", "麦克风中断 · 正在自动切换…" },
++            { "No working microphone yet · retrying automatically…", "暂无可用麦克风 · 正在自动重试…" },
++            { "Connecting microphone…", "正在连接麦克风…" },
++            { "Directional pickup is unavailable on the fallback microphone.", "回退麦克风不支持定向拾音。" },
++            { "Previous speaker unavailable · using system default.", "原播放设备已断开 · 使用系统默认输出。" },
++            { "Fallback microphone has no directional pickup; speaker uses system default.", "回退麦克风不支持定向拾音；播放使用系统默认输出。" },
+             { "Voice metadata unavailable. Verify or reinstall the selected model.", "无法读取音色信息，请验证或重新安装所选模型。" },
+             { "Install the selected model, then reopen these settings to choose its voices.", "安装所选模型后，重新打开设置即可选择其音色。" },
+             { "The previous voice is unavailable. The model default is selected.", "原音色已不可用，已选择模型默认音色。" },
+diff --git a/Assets/Samples/SiriAI/Scripts/Tests/Editor/Conversation/SiriAIMicrophoneRecoveryTests.cs b/Assets/Samples/SiriAI/Scripts/Tests/Editor/Conversation/SiriAIMicrophoneRecoveryTests.cs
+new file mode 100644
+--- /dev/null
++++ b/Assets/Samples/SiriAI/Scripts/Tests/Editor/Conversation/SiriAIMicrophoneRecoveryTests.cs
+@@ -0,0 +1,234 @@
++using System;
++using System.Collections.Generic;
++using System.Collections;
++using System.Diagnostics;
++using System.Reflection;
++using System.Threading;
++using System.Threading.Tasks;
++using MNN.Unity;
++using NUnit.Framework;
++using UnityEngine;
++using UnityEngine.UI;
++using UnityEngine.TestTools;
++
++namespace MNN.Samples.SiriAI.Tests
++{
++    public sealed class SiriAIMicrophoneFallbackEndpoint : SiriAIAudioEndpoint, IMNNAudioCaptureSource
++    {
++        internal readonly List<string> Attempts = new List<string>();
++        internal string[] Devices = { "broken headset", "built-in" };
++        internal string[] OutputDevices = { "" };
++        internal Exception Failure;
++        internal Exception CloseFailure;
++        internal bool Recording = true;
++        internal int Resets;
++        private MNNRealtimeOutputPipeline _output;
++        public override MNNMicrophoneMonitor MicrophoneMonitor { get; } = new MNNMicrophoneMonitor();
++        public override bool SupportsMicrophoneRecovery => true;
++        public override bool IsMicrophoneRecording => Recording;
++        public override string ActiveMicrophoneName => ReadAudioSettings().inputDevice;
++        public override IMNNAudioCaptureSource Capture => this;
++        public override MNNRealtimeOutputPipeline Output => _output;
++        public MNNPcmFormat CaptureFormat => new MNNPcmFormat(16000, 1);
++        public int MaximumCaptureSamples => 160;
++        public long DroppedCaptureBlocks => 0;
++        public bool HasPendingCaptureFrames => false;
++        public bool TryReadCapture(float[] destination, int offset, out MNNAudioFrameInfo info, out int count)
++        { info = default; count = 0; return false; }
++        public override Exception Fault => null;
++        public override SiriAIAudioSettings ReadAudioSettings() => PendingAudioSettings?.Snapshot() ??
++            new SiriAIAudioSettings { inputDevice = "broken headset" };
++        public override SiriAIAudioSettingsAccess GetAudioSettingsAccess(SiriAIAudioSettings settings)
++        {
++            var access = new SiriAIAudioSettingsAccess();
++            foreach (string id in Devices) access.inputs.Add(new SiriAIAudioDeviceChoice { id = id, name = id });
++            foreach (string id in OutputDevices) access.outputs.Add(new SiriAIAudioDeviceChoice { id = id, name = "speaker" });
++            return access;
++        }
++        public override Task<MNNRealtimeOutputPipeline> OpenAsync(CancellationToken token) =>
++            OpenMicrophoneWithFallbackAsync(Attempt, token);
++        private Task<MNNRealtimeOutputPipeline> Attempt(CancellationToken token)
++        {
++            string device = ReadAudioSettings().inputDevice;
++            Attempts.Add(device);
++            GetAudioSettingsAccess(ReadAudioSettings()).Validate(ReadAudioSettings());
++            if (Failure != null) throw Failure;
++            if (device == "broken headset") throw new MNNMicrophoneUnavailableException("Disconnected", null);
++            Recording = true;
++            _output = new MNNRealtimeOutputPipeline(new MNNPcmFormat(16000, 1), 160);
++            return Task.FromResult(_output);
++        }
++        public override void EnableCapture() { }
++        public override void Close() { if (CloseFailure != null) throw CloseFailure; Recording = false; _output?.Interrupt(); }
++        public override void ResetForRetry() { Resets++; _output = null; }
++    }
++
++    public sealed class SiriAIMicrophoneRecoveryTests
++    {
++        private GameObject _root;
++        private SiriAIMicrophoneFallbackEndpoint _endpoint;
++        [SetUp] public void SetUp()
++        {
++            _root = new GameObject("Microphone fallback");
++            _endpoint = _root.AddComponent<SiriAIMicrophoneFallbackEndpoint>();
++            _endpoint.StageAudioSettings(new SiriAIAudioSettings { inputDevice = "broken headset" });
++        }
++        [TearDown] public void TearDown() => UnityEngine.Object.DestroyImmediate(_root);
++
++        [Test]
++        public void BadInputFallsBackAndOnlyResetsAfterOwnedCleanup()
++        {
++            var output = _endpoint.OpenAsync(CancellationToken.None).GetAwaiter().GetResult();
++            CollectionAssert.AreEqual(new[] { "broken headset", "built-in" }, _endpoint.Attempts);
++            Assert.AreEqual(1, _endpoint.Resets);
++            Assert.AreEqual("built-in", _endpoint.ActiveMicrophoneName);
++            Assert.IsNotNull(output);
++        }
++
++        [Test]
++        public void MissingPreferredDeviceUsesAnAvailableInput()
++        {
++            _endpoint.Devices = new[] { "usb" };
++            _endpoint.OpenAsync(CancellationToken.None).GetAwaiter().GetResult();
++            CollectionAssert.AreEqual(new[] { "usb" }, _endpoint.Attempts);
++        }
++
++        [Test]
++        public void DisconnectingAHeadsetAlsoFallsBackFromItsMissingSpeakerRoute()
++        {
++            _endpoint.OutputDevices = new[] { "headset-speaker", "" };
++            _endpoint.StageAudioSettings(new SiriAIAudioSettings { inputDevice = "broken headset", outputDevice = "headset-speaker" });
++            _endpoint.Devices = new[] { "built-in" };
++            _endpoint.OutputDevices = new[] { "" };
++            _endpoint.OpenAsync(CancellationToken.None).GetAwaiter().GetResult();
++            Assert.AreEqual("built-in", _endpoint.ActiveMicrophoneName);
++            Assert.AreEqual("", _endpoint.ReadAudioSettings().outputDevice);
++            StringAssert.Contains("system default", _endpoint.MicrophoneProcessingNotice);
++        }
++
++        [Test]
++        public void SilentFreshPacketsDoNotTriggerRecoveryButStoppedInputDoes()
++        {
++            _endpoint.OpenAsync(CancellationToken.None).GetAwaiter().GetResult();
++            _endpoint.MicrophoneMonitor.Publish(new float[160], 0, 160, 1, Stopwatch.GetTimestamp());
++            Assert.IsFalse(_endpoint.NeedsMicrophoneRecovery);
++            _endpoint.Recording = false;
++            Assert.IsTrue(_endpoint.NeedsMicrophoneRecovery);
++        }
++
++        [Test]
++        public void PermissionDenialDoesNotWalkDevicesOrReset()
++        {
++            _endpoint.Failure = new UnauthorizedAccessException("permission denied");
++            Assert.Throws<UnauthorizedAccessException>(() => _endpoint.OpenAsync(CancellationToken.None).GetAwaiter().GetResult());
++            Assert.AreEqual(1, _endpoint.Attempts.Count);
++            Assert.AreEqual(0, _endpoint.Resets);
++        }
++
++        [Test]
++        public void NonCaptureFailuresDoNotBecomeEndlessMicrophoneRetries()
++        {
++            _endpoint.Failure = new InvalidOperationException("model or output failed");
++            Assert.Throws<InvalidOperationException>(() => _endpoint.OpenAsync(CancellationToken.None).GetAwaiter().GetResult());
++            Assert.AreEqual(1, _endpoint.Attempts.Count);
++        }
++
++        [Test]
++        public void WaitingForDevicesRemainsCancellable()
++        {
++            _endpoint.Devices = Array.Empty<string>();
++            using (var cancellation = new CancellationTokenSource())
++            {
++                Task opening = _endpoint.OpenAsync(cancellation.Token);
++                Assert.IsFalse(opening.IsCompleted);
++                StringAssert.Contains("retrying", _endpoint.MicrophoneRecoveryStatus);
++                cancellation.Cancel();
++                Assert.Throws<TaskCanceledException>(() => opening.GetAwaiter().GetResult());
++            }
++            Assert.IsEmpty(_endpoint.Attempts);
++        }
++
++        [Test]
++        public void FailedCleanupPreventsOpeningASecondDevice()
++        {
++            _endpoint.CloseFailure = new InvalidOperationException("input still owned");
++            Assert.Throws<InvalidOperationException>(() => _endpoint.OpenAsync(CancellationToken.None).GetAwaiter().GetResult());
++            Assert.AreEqual(1, _endpoint.Attempts.Count);
++            Assert.AreEqual(0, _endpoint.Resets);
++        }
++
++        [Test]
++        public void EveryBrokenDeviceIsTriedThenWaitsWithoutBusySpinning()
++        {
++            _endpoint.Failure = new MNNMicrophoneUnavailableException("no packets", null);
++            using (var cancellation = new CancellationTokenSource())
++            {
++                Task opening = _endpoint.OpenAsync(cancellation.Token);
++                CollectionAssert.AreEqual(new[] { "broken headset", "built-in" }, _endpoint.Attempts);
++                Assert.IsFalse(opening.IsCompleted);
++                cancellation.Cancel();
++                Assert.Throws<TaskCanceledException>(() => opening.GetAwaiter().GetResult());
++            }
++        }
++
++        [Test]
++        public void SoundSettingsDisplayActualMicrophoneAndClearStaleWaveform()
++        {
++            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
++            var chat = _root.AddComponent<SiriAIChat>();
++            typeof(SiriAIChat).GetField("audioEndpoint", flags).SetValue(chat, _endpoint);
++            var view = _root.AddComponent<SiriAIChatView>();
++            view.TickEditorPreview(new Rect(0, 0, 620, 900), 1);
++            view.OpenSettings();
++            typeof(SiriAIChatView).GetMethod("ShowSettingsTab", flags).Invoke(view, new object[] { 3, true });
++            var content = (RectTransform)typeof(SiriAIChatView).GetField("_settingsContent", flags).GetValue(view);
++            var card = content.Find("Microphone Monitor");
++            Assert.IsNotNull(card);
++            Assert.IsNotNull(card.Find("Live Microphone Waveform").GetComponent<SiriAIMicrophoneWaveform>());
++            typeof(SiriAIChatView).GetField("_editorPreview", flags).SetValue(view, false);
++            var samples = new float[160];
++            for (int i = 0; i < samples.Length; i++) samples[i] = .25f;
++            _endpoint.MicrophoneMonitor.Publish(samples, 0, samples.Length, 1, Stopwatch.GetTimestamp());
++            Action tick = () =>
++            {
++                typeof(SiriAIChatView).GetField("_nextMicrophoneRefresh", flags).SetValue(view, 0f);
++                typeof(SiriAIChatView).GetMethod("TickMicrophoneMonitor", flags).Invoke(view, null);
++            };
++            tick();
++            StringAssert.Contains("broken headset", card.Find("Active Microphone").GetComponent<Text>().text);
++            StringAssert.Contains("dBFS", card.Find("Microphone Status").GetComponent<Text>().text);
++            _endpoint.MicrophoneMonitor.Reset();
++            tick();
++            Assert.That((float[])typeof(SiriAIChatView).GetField("_microphonePoints", flags).GetValue(view), Is.All.EqualTo(0));
++        }
++
++        [UnityTest]
++        public IEnumerator RunningChatAutomaticallyRecoversAndResumesListeningOnAnotherInput()
++        {
++            var chat = _root.AddComponent<SiriAIChat>();
++            chat.Configure(_endpoint, _root.AddComponent<MNNRealtimeSessionComponent>());
++            var backend = _root.AddComponent<SiriAIRetryTestBackend>();
++            backend.FailuresRemaining = 0;
++            chat.SetBackend(backend);
++            chat.SetAcousticSettings(new SiriAIAcousticSettings { enabled = false });
++            _endpoint.Devices = new[] { "broken headset", "built-in", "usb" };
++            var start = chat.StartConversationAsync();
++            while (!start.IsCompleted) yield return null;
++            start.GetAwaiter().GetResult();
++            var listening = chat.SetRealtimeConversationAsync(true);
++            while (!listening.IsCompleted) yield return null;
++            listening.GetAwaiter().GetResult();
++            Assert.IsTrue(chat.IsRealtimeConversation);
++            _endpoint.Recording = false;
++            typeof(SiriAIChat).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(chat, null);
++            while (chat.IsRecoveringMicrophone) yield return null;
++            CollectionAssert.AreEqual(new[] { "broken headset", "built-in", "usb" }, _endpoint.Attempts);
++            Assert.AreEqual(MNNRealtimeSessionState.Running, chat.SessionComponent.State);
++            Assert.IsTrue(chat.IsRealtimeConversation);
++            Assert.IsTrue(_endpoint.Recording);
++            var stop = chat.StopConversationAsync();
++            while (!stop.IsCompleted) yield return null;
++            stop.GetAwaiter().GetResult();
++        }
++    }
++}
+diff --git a/Assets/Samples/SiriAI/Scripts/Tests/Editor/Conversation/SiriAIMicrophoneRecoveryTests.cs.meta b/Assets/Samples/SiriAI/Scripts/Tests/Editor/Conversation/SiriAIMicrophoneRecoveryTests.cs.meta
+new file mode 100644
+--- /dev/null
++++ b/Assets/Samples/SiriAI/Scripts/Tests/Editor/Conversation/SiriAIMicrophoneRecoveryTests.cs.meta
+@@ -0,0 +1,2 @@
++fileFormatVersion: 2
++guid: f6abcad414eb42568f8f16c50ffa1481

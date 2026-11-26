@@ -1,0 +1,234 @@
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/SiriAIAcousticProcessing.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/SiriAIAcousticProcessing.cs
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/SiriAIAcousticProcessing.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/SiriAIAcousticProcessing.cs
+@@ -108,7 +108,10 @@
+             var snapshot = ReadSettings();
+             snapshot.Validate();
+             Shared.WakeAllowed = () => WakeAllowed?.Invoke() == true;
+-            await Shared.PrepareAsync(snapshot.ToShared(), SiriAIModelInstallation.ModelsDirectory, token);
++            var shared = snapshot.ToShared();
++            if (snapshot.interaction != null && (snapshot.interaction.audioVisualSpeech || snapshot.interaction.referenceSpeaker || snapshot.interaction.separateSpeakers))
++                shared.profile = MNNAcousticProfile.Realtime; // Target session owns separation and speaker identity once.
++            await Shared.PrepareAsync(shared, SiriAIModelInstallation.ModelsDirectory, token);
+             Frontend = Shared.Frontend == null ? null : new SiriAIAcousticFrontend(Shared.Frontend);
+         }
+         public IMNNRealtimeVoiceInputProcessor CreateVoiceInputProcessor(MNNPcmFormat format,
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Interaction.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Interaction.cs
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Interaction.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Interaction.cs
+@@ -13,7 +13,6 @@
+         private MNNInteractionComponent _interaction;
+         private string _interactionConfiguration;
+         private MNNInteractionSettings _interactionSettings;
+-        private double _nextInteractionSettingsRead;
+         private WebCamTexture _interactionCamera;
+         private IMNNPresenceSource _presenceSource;
+         private CancellationTokenSource _presenceLifetime;
+@@ -32,7 +31,7 @@
+             _interactionCamera == null ? "Camera unavailable" : _interactionCamera.deviceName + " · " + _interactionCamera.width + " × " +
+                 _interactionCamera.height + " · " + _interactionCamera.requestedFPS + " FPS requested";
+         /// <summary>Retry permission/device/model startup after the user corrects settings or reconnects the camera.</summary>
+-        public void RetryVisualCamera() { _interactionConfiguration = null; _nextInteractionSettingsRead = 0; }
++        public void RetryVisualCamera() { _interactionConfiguration = null; }
+         private void VisualObservation(MNNPresenceObservation observation) { _visualReady = true; }
+         private void VisualCameraFailed(Exception error)
+         {
+@@ -58,14 +57,10 @@
+             if (_context == null || _stopTask != null || !_interactionStartupReady) return;
+             if (_visualReady && _interactionCamera != null && !_interactionCamera.isPlaying)
+             { _visualReady = false; RetryVisualCamera(); }
+-            bool readSettings = _interactionSettings == null || Time.realtimeSinceStartupAsDouble >= _nextInteractionSettingsRead;
+-            if (readSettings)
+-            {
++            if (_interactionSettings == null)
+                 _interactionSettings = GetAcousticSettings().interaction ?? new MNNInteractionSettings();
+-                _nextInteractionSettingsRead = Time.realtimeSinceStartupAsDouble + .25;
+-            }
+             var settings = _interactionSettings;
+-            string configuration = readSettings ? JsonUtility.ToJson(settings) : _interactionConfiguration;
++            string configuration = _interactionConfiguration ?? JsonUtility.ToJson(settings);
+             if (configuration != _interactionConfiguration)
+             {
+                 _interactionConfiguration = configuration;
+@@ -81,6 +76,7 @@
+                     _interaction.Configure(settings);
+                 }
+                 else if (_interaction != null) _interaction.Configure(settings);
++                if (_targetSpeech != null) _interaction.ConfigureTargetSpeech(_targetSpeech);
+                 _context.Interaction = needed ? _interaction : null;
+                 _presenceLifetime?.Cancel();
+                 _presenceChange = ApplyPresenceSettingsAsync(settings.Snapshot(), _presenceChange, ++_presenceRevision);
+@@ -97,6 +93,7 @@
+ 
+         private async Task StartInteractionPresenceAsync()
+         {
++            _visualSpeechClockOffset = System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency - Time.realtimeSinceStartupAsDouble;
+             _interactionStartupReady = true;
+             NotifyInteractionActivity();
+             UpdateInteractionPresence();
+@@ -152,6 +149,17 @@
+                         settings.faceRecognition ? Path.Combine(root, settings.recognizerDirectory) : null,
+                         settings.faceRecognition ? EnrolledFaces : null), lifetime.Token);
+                 lifetime.Token.ThrowIfCancellationRequested();
++                if (settings.audioVisualSpeech || settings.referenceSpeaker || settings.separateSpeakers)
++                {
++                    if (source is IMNNVisualSpeechSource visual) visual.TargetFaceCaptured += CaptureTargetFace;
++                    // Camera capture remains independent; analyze enough real crops for 25 FPS conditioning.
++                    var analysis = camera.Snapshot();
++                    analysis.width = camera.RequestedWidth; analysis.height = camera.RequestedHeight;
++                    analysis.framesPerSecond = camera.RequestedFramesPerSecond;
++                    analysis.maximumImageEdge = camera.MaximumImageEdge;
++                    analysis.automaticQuality = false; analysis.detectionFramesPerSecond = 25;
++                    _interaction.Camera.Configure(analysis);
++                }
+                 _interaction.StartCamera(_interactionCamera, source);
+                 _presenceSource = source; source = null;
+             }
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Resources.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Resources.cs
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Resources.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Resources.cs
+@@ -21,6 +21,8 @@
+             }
+             try { if (_registration?.ReleaseAsync != null) await _registration.ReleaseAsync(); }
+             catch (Exception error) { failure = CombineFailures("Session and auxiliary release failed.", failure, error); }
++            try { await ReleaseTargetSpeechAsync(); }
++            catch (Exception error) { failure = CombineFailures("Target speech release failed.", failure, error); }
+             try { if (releaseAcoustics) await DisposeAcousticsAsync(); }
+             catch (Exception error) { failure = CombineFailures("Auxiliary and acoustic release failed.", failure, error); }
+             if (failure != null) throw failure;
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.TargetSpeech.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.TargetSpeech.cs
+new file mode 100644
+--- /dev/null
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.TargetSpeech.cs
+@@ -0,0 +1,46 @@
++using System;
++using System.Threading;
++using System.Threading.Tasks;
++using MNN.Unity;
++using UnityEngine;
++
++namespace MNN.Samples.SiriAI
++{
++    public sealed partial class SiriAIChat
++    {
++        private MNNTargetSpeechSession _targetSpeech;
++        private double _visualSpeechClockOffset;
++        public string TargetSpeechDiagnostics => _targetSpeech?.Diagnostics ?? "Target speech pickup: off.";
++
++        private async Task PrepareTargetSpeechAsync(CancellationToken token)
++        {
++            var acoustic = GetAcousticSettings();
++            var settings = _interaction?.ReadSettings();
++            if (settings == null || !settings.audioVisualSpeech && !settings.referenceSpeaker && !settings.separateSpeakers) return;
++            if (settings.visualPresence && !(_presenceSource is IMNNVisualSpeechSource))
++                throw new InvalidOperationException("Target speech requires a ready camera source with synchronized target-face crops. " + VisualCameraStatus);
++            string root = SiriAIModelInstallation.ModelsDirectory;
++            MNNRuntime.Initialize();
++            var prepared = await Task.Run(() => MNNTargetSpeechSession.Load(root,
++                settings, acoustic.ToShared(), token), token);
++            if (token.IsCancellationRequested) { await prepared.ReleaseAsync(); token.ThrowIfCancellationRequested(); }
++            _targetSpeech = prepared;
++            _context.TargetSpeech = prepared;
++            _interaction.ConfigureTargetSpeech(prepared);
++        }
++
++        private void CaptureTargetFace(float[] crop, double capturedAt, string track) =>
++            _targetSpeech?.VisualFrames.Add(crop, capturedAt + _visualSpeechClockOffset, track);
++
++        private async Task ReleaseTargetSpeechAsync()
++        {
++            var target = _targetSpeech;
++            if (target == null) return;
++            // Session stop has joined recognition. Stop observing before releasing model state.
++            if (_presenceSource is IMNNVisualSpeechSource source) source.TargetFaceCaptured -= CaptureTargetFace;
++            await target.ReleaseAsync();
++            _targetSpeech = null;
++            if (_context != null) _context.TargetSpeech = null;
++        }
++    }
++}
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.TargetSpeech.cs.meta b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.TargetSpeech.cs.meta
+new file mode 100644
+--- /dev/null
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.TargetSpeech.cs.meta
+@@ -0,0 +1,11 @@
++fileFormatVersion: 2
++guid: 4867fbc6005844c68a03272b0d9e2059
++MonoImporter:
++  externalObjects: {}
++  serializedVersion: 2
++  defaultReferences: []
++  executionOrder: 0
++  icon: {instanceID: 0}
++  userData:
++  assetBundleName:
++  assetBundleVariant:
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.cs
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.cs
+@@ -274,6 +274,7 @@
+                 await StartInteractionPresenceAsync();
+                 token.ThrowIfCancellationRequested();
+                 if (!(_audio is SiriAITextAudio)) await PrepareAcousticsAsync(token);
++                if (!(_audio is SiriAITextAudio)) await PrepareTargetSpeechAsync(token);
+                 Runtime = new MNNRealtimeFallbackRuntime(_registration.Factory, output, _registration.Model,
+                     _registration.Device, _registration.Tts, _registration.Asr, _registration.Vad,
+                     _registration.ExcludedRoutes, _registration.RequireMeasuredSpeech, _registration.AllowBufferedSpeech, _registration.SpeechOutput);
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Core/Backends/Conversation/SiriAIConversationRuntime.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Core/Backends/Conversation/SiriAIConversationRuntime.cs
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Core/Backends/Conversation/SiriAIConversationRuntime.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Core/Backends/Conversation/SiriAIConversationRuntime.cs
+@@ -58,7 +58,7 @@
+             public void Reset() => _inner.Reset();
+             public void Dispose() => _inner.Dispose();
+         }
+-        internal sealed class Context : IMNNConversationContext
++        internal sealed class Context : IMNNConversationContext, IMNNTimedConversationVoiceInput
+         {
+             private readonly SiriAIChatContext _inner;
+             internal Context(SiriAIChatContext inner) { _inner = inner; }
+@@ -77,6 +77,7 @@
+             public Task InterruptAsync() => _inner.InterruptAsync();
+             public IMNNRealtimeVoiceInputProcessor CreateVoiceInputProcessor(MNNPcmFormat format, int maximumBlockFrames, IMNNRealtimeVoiceActivity activity) => _inner.CreateVoiceInputProcessor(format, maximumBlockFrames, activity);
+             public Task<float[]> PrepareVoiceAsync(float[] samples, CancellationToken token) => _inner.PrepareVoiceAsync(samples, token);
++            public Task<float[]> PrepareVoiceAsync(float[] samples, long captureStartedAtTicks, CancellationToken token) => _inner.PrepareVoiceAsync(samples, captureStartedAtTicks, token);
+             public MNNConversationWakeHandoff TakeWakeCommand()
+             {
+                 var wake = Interlocked.Exchange(ref _inner.WakeCommand, null);
+diff --git a/Assets/Samples/SiriAI/Scripts/Runtime/Core/Conversation/SiriAIChatContext.cs b/Assets/Samples/SiriAI/Scripts/Runtime/Core/Conversation/SiriAIChatContext.cs
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Core/Conversation/SiriAIChatContext.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Core/Conversation/SiriAIChatContext.cs
+@@ -69,6 +69,7 @@
+         public IMNNAudioCaptureSource Capture { get; }
+         internal SiriAIAcousticFrontend Acoustics;
+         internal MNNInteractionComponent Interaction;
++        internal MNNTargetSpeechSession TargetSpeech;
+         private readonly AsyncLocal<bool> _manualVoice = new AsyncLocal<bool>();
+         internal async Task<T> ProcessManualVoiceAsync<T>(Func<Task<T>> operation)
+         {
+@@ -95,11 +96,15 @@
+             Acoustics?.CreateInput(format, maximumBlockFrames, activity) ??
+                 new MNNRealtimeVoiceInputProcessor(format, activity, maximumBlockFrames);
+         /// <summary>Returns selected mono 16 kHz speech, or null when automatic selection is ambiguous.</summary>
+-        public async Task<float[]> PrepareVoiceAsync(float[] samples, CancellationToken token)
++        public Task<float[]> PrepareVoiceAsync(float[] samples, CancellationToken token) => PrepareVoiceAsync(samples, 0, token);
++        public async Task<float[]> PrepareVoiceAsync(float[] samples, long captureStartedAtTicks, CancellationToken token)
+         {
+             if (!_manualVoice.Value && Input.Realtime && AutomaticInputSuspended) return null;
+             if (!_manualVoice.Value && Input.Realtime && Interaction != null)
+-                samples = await Interaction.PrepareVoiceAsync(samples, token).ConfigureAwait(false);
++            {
++                long delay = (long)((Acoustics?.RecognitionDelaySamples ?? 0) * (double)System.Diagnostics.Stopwatch.Frequency / 16000);
++                samples = await Interaction.PrepareVoiceAsync(samples, Math.Max(0, captureStartedAtTicks - delay), token).ConfigureAwait(false);
++            }
+             if (samples == null) return null;
+             return Acoustics == null ? samples : await Acoustics.PrepareVoiceAsync(samples, token).ConfigureAwait(false);
+         }
+@@ -109,7 +114,7 @@
+             get
+             {
+                 var settings = Interaction?.ReadSettings();
+-                return Acoustics?.AutomaticSpeaker == true || settings != null &&
++                return TargetSpeech != null || Acoustics?.AutomaticSpeaker == true || settings != null &&
+                     (settings.RequiresPresenceForVoice || settings.referenceSpeaker || settings.separateSpeakers);
+             }
+         }

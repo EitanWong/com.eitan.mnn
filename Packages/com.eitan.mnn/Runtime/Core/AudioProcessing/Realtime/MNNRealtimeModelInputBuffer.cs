@@ -64,7 +64,10 @@ namespace MNN.Unity
         }
 
         /// <summary>Processing worker only. The supplied frame is copied; the processor retains its scratch array.</summary>
-        public bool TryWrite(float[] frame, int offset, MNNRealtimeVadUpdate vad, bool discontinuity = false)
+        public bool TryWrite(float[] frame, int offset, MNNRealtimeVadUpdate vad, bool discontinuity = false) =>
+            TryWrite(frame, offset, vad, discontinuity, 0);
+
+        public bool TryWrite(float[] frame, int offset, MNNRealtimeVadUpdate vad, bool discontinuity, long captureStartedAtTicks)
         {
             ThrowIfDisposed();
             ValidateFrame(frame, offset);
@@ -83,7 +86,7 @@ namespace MNN.Unity
             // Mode ownership still needs an enqueue boundary when expiration is disabled.
             long timestamp = ReadClock();
             Array.Copy(frame, offset, _frames[_write], 0, FrameSamples);
-            _metadata[_write] = new MNNRealtimeModelInputInfo(vad, sequence, hasGap, timestamp);
+            _metadata[_write] = new MNNRealtimeModelInputInfo(vad, sequence, hasGap, timestamp, captureStartedAtTicks);
             _nextSequence = nextSequence;
             Volatile.Write(ref _write, next);
             _gap = false;

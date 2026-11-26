@@ -22,6 +22,7 @@ namespace MNN.Unity
         private MNNPresenceController _controller;
         private MNNPresenceOptions _options;
         private string[] _allowedIdentities;
+        private string[] _blockedIdentities;
         private bool _busy;
         private MNNPresenceState _previousState = MNNPresenceState.Sleeping;
         private bool _previousAdmission;
@@ -33,14 +34,16 @@ namespace MNN.Unity
 
         public MNNPresenceSnapshot Current => Controller.Current;
         public event Action<MNNPresenceSnapshot> Changed;
-        private MNNPresenceController Controller => _controller ?? (_controller = new MNNPresenceController(_options, _allowedIdentities));
+        private MNNPresenceController Controller => _controller ?? (_controller = new MNNPresenceController(_options, _allowedIdentities, _blockedIdentities));
 
         /// <summary>Configure on the Unity main thread. An empty allow-list admits nobody; null accepts any qualifying face.</summary>
-        public void Configure(MNNPresenceOptions options, string[] allowedIdentities = null)
+        public void Configure(MNNPresenceOptions options, string[] allowedIdentities = null) => Configure(options, allowedIdentities, null);
+        public void Configure(MNNPresenceOptions options, string[] allowedIdentities, string[] blockedIdentities)
         {
             _options = options;
             _allowedIdentities = allowedIdentities == null ? null : (string[])allowedIdentities.Clone();
-            _controller = new MNNPresenceController(_options, _allowedIdentities);
+            _blockedIdentities = blockedIdentities == null ? null : (string[])blockedIdentities.Clone();
+            _controller = new MNNPresenceController(_options, _allowedIdentities, _blockedIdentities);
             _busy = false;
             Publish();
         }

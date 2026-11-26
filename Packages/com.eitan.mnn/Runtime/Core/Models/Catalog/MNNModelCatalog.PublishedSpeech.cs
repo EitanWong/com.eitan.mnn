@@ -97,7 +97,9 @@ namespace MNN.Unity
             model.mnnFiles = (string[])profile.Graphs.Clone();
             model.supportSummary = (profile.Name == "VoxTurn-v1-MNN" ? "Noncommercial license. " : string.Empty) +
                 "Published MNN deployment files. Consult the model card for input, license and validation limits; catalog availability does not validate inference.";
-            model.runtimeAvailable = profile.Task != "target-speaker-extraction" && profile.Task != "speaker-diarization";
+            model.runtimeAvailable = profile.Task != "speaker-diarization" && (profile.Task != "target-speaker-extraction" ||
+                MNNAcousticModelCatalog.SupportsTargetSpeech(model, MNNAcousticModelTask.AudioVisualSpeech) ||
+                MNNAcousticModelCatalog.SupportsTargetSpeech(model, MNNAcousticModelTask.ReferenceSpeaker));
             if (MNNEnglishKwsModel.IsModelScopeRepository(model.repositoryId))
             {
                 model.revision = model.version = MNNEnglishKwsModel.Revision;

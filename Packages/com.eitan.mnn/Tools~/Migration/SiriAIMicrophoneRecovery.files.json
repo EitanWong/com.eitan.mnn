@@ -1,0 +1,109 @@
+{
+  "files": [
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/EasyMic/SiriAICapturePort.cs",
+      "before": "22e9ecdaa1ea00903e685b8415f256ed7e449b6aae1fdd91059dcc3cc13ae7f4",
+      "after": "80fd4784c6ef9081da21456acc283793e4d6e426ff93fc95eb6c1537f18bde75"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/EasyMic/SiriAIEasyMicAudio.DeviceBinding.cs",
+      "before": "84a088b82ae3ecec15268d60a3c7957df217c13fd990f88a429177e866d54039",
+      "after": "ff05d829bede321cac1e93bf4f9c8b19b8bf9761b027335a6c1a5ac5e3c8cbe9"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/EasyMic/SiriAIEasyMicAudio.cs",
+      "before": "4c2fd5f120286cdb3b836ebace3e690f9aa40da9afe997181aad17197e481b7d",
+      "after": "2d44dbc7b0a734f37f59a9752f9480df32e5dc6bb67423450e6cec864eae5e61"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/SiriAIAudioBackendRouter.cs",
+      "before": "13916daec1ca9a461987837e1fed850a6002a188be042e4f16400243a10a6f58",
+      "after": "9273ca327485d8e33bc796c40f3cd171be99b05b63ede871d0895a908799bfa9"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/SiriAIAudioEndpoint.Microphone.cs",
+      "before": null,
+      "after": "d0aab0eeeec734d058016a5e593c124cda4bda13ea877dfc16e0146cd367281a"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/SiriAIAudioEndpoint.Microphone.cs.meta",
+      "before": null,
+      "after": "eb76fe21ad78515d5176a23846e7f8d6381d919296dfaa0e81712eb8b421ce5d"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/SiriAIAudioEndpoint.cs",
+      "before": "091e5f3f07f8a87a32d0f3fcff73057fd05731d21948d7d4015b28988940c07d",
+      "after": "04f4216b625b2f6ea29d59fa4ba0f1c19c1e012759ce0dd6c194ffd4f12492ea"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Audio/Unity/SiriAIUnityAudio.cs",
+      "before": "56156fcb25f04b7c4fa71fec6ff376486f00baeeb43ca7e567cd7acd8b02e36d",
+      "after": "ac1037e424f703bc8f555298336f0589d9e6907732517ad667ddc3dd18a28442"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Microphone.cs",
+      "before": null,
+      "after": "5f95ea23bcfa8b8b1144d57e7f5c50f6205f1a8ff8d5e482f801f76fcbb8abdf"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Microphone.cs.meta",
+      "before": null,
+      "after": "bfde7f480abf792d1fb8f249cb29143e9813e0b89d4a5975ef512e93ce0fdbde"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.TargetSpeech.cs",
+      "before": "85346f05b5b09e84210aba9b36d6049f213c3907fe5aaa327376b79dc978b83d",
+      "after": "cfd763430cba6341bdca690442290d2c15e2c4f3222d5c5c7064bdf58fe52bb0"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.cs",
+      "before": "cdbb9c2e89b0e90d666a0f2b3c14237683a7ec636da774bde218af5feeba73e6",
+      "after": "290f661539d7a3f338b3a675c7cb634ce4fd49f92fb70e3dfa685d42c7c994bc"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Audio.cs",
+      "before": "b8badb0985800a82011dbf6a1f29a9f4905ef0b34d828ecba4573f7355d54bfb",
+      "after": "ac4041649a3af06456dc2eaa6a7ef368b8c4a7c0584e5d7680664fc692c6babd"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Microphone.cs",
+      "before": null,
+      "after": "8824ea323eff66c83547370994638446558311bfc1df824f0aaff932c385f4bc"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Microphone.cs.meta",
+      "before": null,
+      "after": "d85928016fbd83e0bc409bc133074e9413a7bfe3b837d89f7c2f7f231da4c2b4"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.cs",
+      "before": "0a326a057487b40ff50f3c72585cf81a6191a8e4a460c6555f08946b4b240201",
+      "after": "d4db1b3a8f1346512496a5347d7fe006e2dd8b459d8e336cd1983b7327725c03"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/UI/SiriAIMicrophoneWaveform.cs",
+      "before": null,
+      "after": "f31519ea1e961b0f8e87a34a789f093e6a07ad0728ee2d35b7bf747ac939eb34"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/UI/SiriAIMicrophoneWaveform.cs.meta",
+      "before": null,
+      "after": "232672787eb1479c5c5e435446c4f43015121f3bb1a76d27cc71b8e0513d1228"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Runtime/Core/Presentation/SiriAILocalization.cs",
+      "before": "727bc9f8cb66b352bbbcc8887644c9384f2c6497b357804024133dd8dd844d8d",
+      "after": "7d9daa47d91c5f0aff3550a73d04d36b01fff7519fcfd9b145fe77ab19bd1630"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Tests/Editor/Conversation/SiriAIMicrophoneRecoveryTests.cs",
+      "before": null,
+      "after": "ee67ed8b44976534454b57f531be30b28e763b7cc3fc1ac20e8050aff3c3aa37"
+    },
+    {
+      "path": "Assets/Samples/SiriAI/Scripts/Tests/Editor/Conversation/SiriAIMicrophoneRecoveryTests.cs.meta",
+      "before": null,
+      "after": "aaa5ecc8dfd4fc68b8bd86048cbd81e7abd89211858cf7c3a2b70f70ca523a99"
+    }
+  ]
+}

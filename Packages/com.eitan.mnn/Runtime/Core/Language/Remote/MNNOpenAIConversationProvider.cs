@@ -8,7 +8,7 @@ namespace MNN.Unity
 {
 
     /// <summary>Conversation ports over the shared OpenAI HTTP, WAV, SSE and PCM services.</summary>
-    public sealed class MNNOpenAIConversationProvider : IMNNConversationTextAssistanceProvider, IMNNConversationAsrProvider, IMNNConversationTtsProvider, IMNNConversationVoiceIntentProvider, IMNNConversationSpeechLanguages
+    public sealed class MNNOpenAIConversationProvider : IMNNConversationMemorySummaryProvider, IMNNConversationTextAssistanceProvider, IMNNConversationAsrProvider, IMNNConversationTtsProvider, IMNNConversationVoiceIntentProvider, IMNNConversationSpeechLanguages
     {
         private readonly MNNOpenAIClient _client;
         private readonly MNNOpenAIConversationOptions _settings;
@@ -53,6 +53,8 @@ namespace MNN.Unity
             _client.TranscribeAsync(_settings.Model, audio, sampleRate, token);
         public Task ClassifyVoiceIntentAsync(IReadOnlyList<MNNOpenAIMessage> prompt, Func<string, Task> textDelta, CancellationToken token) =>
             _client.GenerateTextAsync(_settings.Model, prompt, textDelta, token, maximumCharacters: 512, maximumTokens: 128, temperature: 0);
+        public Task GenerateMemorySummaryAsync(IReadOnlyList<MNNOpenAIMessage> prompt, Func<string, Task> delta, CancellationToken token) =>
+            _client.GenerateTextAsync(_settings.Model, prompt, delta, token, maximumCharacters: 8192, maximumTokens: 1536, temperature: .2f);
         public Task GenerateAssistanceAsync(MNNConversationTextTask task, IReadOnlyList<MNNOpenAIMessage> prompt,
             Func<string, Task> textDelta, CancellationToken token) =>
             _client.GenerateTextAsync(_settings.Model, prompt, textDelta, token, maximumCharacters: Math.Min(512, _maximumCharacters),

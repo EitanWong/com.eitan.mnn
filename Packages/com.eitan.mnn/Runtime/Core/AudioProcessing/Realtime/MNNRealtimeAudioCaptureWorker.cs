@@ -39,6 +39,7 @@ namespace MNN.Unity
         private long _nextCaptureSequence;
         private long _nextCaptureFrame;
         private long _lastCaptureTimestamp;
+        private long _voiceClockOrigin;
         private long _expiredCaptureBlocks;
         private long _expiredCaptureFrames;
         private long _processedInputFrames;
@@ -266,6 +267,7 @@ namespace MNN.Unity
                             if (_pendingCaptureDiscontinuity) _voiceProcessor.Reset();
                             _voiceProcessor.Complete(_vadUpdateHandler, _vadFrameHandler);
                             _voiceProcessor.Reset();
+                            _voiceClockOrigin = 0;
                             _pendingCaptureDiscontinuity = false;
                             _pendingModelDiscontinuity = true;
                         }
@@ -308,6 +310,7 @@ namespace MNN.Unity
                 throw new InvalidOperationException("Capture format changed without rebinding the input processor.");
 
             bool discontinuity = info.Discontinuity;
+            if (discontinuity || _voiceClockOrigin == 0) _voiceClockOrigin = info.MonotonicTicks;
             _pendingModelDiscontinuity |= discontinuity;
             int channels = info.Format.Channels;
             int frames = sampleCount / channels;
@@ -340,7 +343,8 @@ namespace MNN.Unity
 
         private void PublishModelFrame(float[] samples, int offset, MNNRealtimeVadUpdate update)
         {
-            if (_modelInput.TryWrite(samples, offset, update, _pendingModelDiscontinuity))
+            long capturedAt = _voiceClockOrigin + (long)(update.StartSample * (double)Stopwatch.Frequency / 16000);
+            if (_modelInput.TryWrite(samples, offset, update, _pendingModelDiscontinuity, capturedAt))
                 _pendingModelDiscontinuity = false;
         }
     }

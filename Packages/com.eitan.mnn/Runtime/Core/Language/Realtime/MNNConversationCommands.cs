@@ -135,9 +135,12 @@ namespace MNN.Unity
             if (failure != null) throw failure;
         }
 
-        public Task<bool> BeginRecordingAsync()
+        public Task<bool> BeginRecordingAsync() => BeginRecordingCoreAsync(false);
+        /// <summary>Uses the same microphone owner and drain protocol without requiring an audio submission provider.</summary>
+        public Task<bool> BeginEnrollmentRecordingAsync() => BeginRecordingCoreAsync(true);
+        private Task<bool> BeginRecordingCoreAsync(bool enrollment)
         {
-            if (!SessionAvailable || _ports.Resetting() || Input.Recording && !_voiceFinishing || !_ports.SupportsRecordedVoice()) return Task.FromResult(false);
+            if (!SessionAvailable || _ports.Resetting() || Input.Recording && !_voiceFinishing || !enrollment && !_ports.SupportsRecordedVoice()) return Task.FromResult(false);
             CancelPreparation(); int command = ++_inputCommand; _voiceSubmission?.Cancel();
             var previousStart = _voiceStartTask; var previousCapture = _voiceCaptureFinished;
             var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -205,7 +208,15 @@ namespace MNN.Unity
             if (failure != null) throw failure;
         }
 
-        public async Task<string> FinishRecordingAsync(bool transcribeOnly)
+        public Task<string> FinishRecordingAsync(bool transcribeOnly) => FinishRecordingCoreAsync(transcribeOnly, null);
+        /// <summary>Returns the drained recording to enrollment only. Never transcribes or submits an AI request.</summary>
+        public async Task<float[]> FinishEnrollmentRecordingAsync()
+        {
+            float[] captured = null;
+            await FinishRecordingCoreAsync(false, (audio, token) => { token.ThrowIfCancellationRequested(); captured = audio; return Task.FromResult<string>(null); });
+            return captured;
+        }
+        private async Task<string> FinishRecordingCoreAsync(bool transcribeOnly, Func<float[], CancellationToken, Task<string>> capture)
         {
             if (_voiceFinishing) throw new InvalidOperationException("The recording is already finishing.");
             var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_ports.Lifetime());
@@ -234,6 +245,7 @@ namespace MNN.Unity
                 if (command != _inputCommand) throw new OperationCanceledException();
                 if (_ports.SessionState() != MNNRealtimeSessionState.Running) throw new InvalidOperationException("Wait for the conversation to become ready.");
                 _submitting = true;
+                if (capture != null) return await capture(audio, token);
                 if (transcribeOnly)
                 {
                     if (!_ports.SupportsTranscription() || _ports.TranscribeAsync == null) throw new NotSupportedException("Configure speech recognition to convert voice to text.");

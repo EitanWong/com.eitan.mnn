@@ -5,7 +5,7 @@ namespace MNN.Unity
     /// <summary>
     /// Single input-owner endpoint buffer. Fixed memory, configurable pre-roll, independent speech/silence budgets.
     /// Silence produces a candidate, not a semantic decision. Resume/gaps invalidate candidate revisions.
-    /// Capacity rounds up to a whole 32 ms frame; consume/reset a full buffer before appending again.
+    /// Capacity rounds up to a whole 32 ms frame. A full candidate retains PCM while further silence advances its endpoint clock; new speech requires consuming/resetting it.
     /// </summary>
     public sealed class MNNRealtimeUtteranceBuffer
     {
@@ -14,10 +14,11 @@ namespace MNN.Unity
         private readonly float[] _preRoll;
         private readonly int _minimumSpeech;
         private readonly int _silence;
-        private int _length, _speech, _silent, _preCount;
+        private int _length, _speech, _silent, _storedSilence, _preCount;
         private long _revision;
         public long Revision => _revision;
         public int SilenceSamples => _silent;
+        public long CaptureStartedAtTicks { get; private set; }
         /// <summary>Any speech has entered the current turn, including speech below the acceptance threshold.</summary>
         public bool HasSpeechStarted => _speech > 0;
         public bool HasSpeech => _speech >= _minimumSpeech;
@@ -40,15 +41,21 @@ namespace MNN.Unity
             // of silently discarding its suffix (for example 256 samples at 30 seconds).
             _audio = new float[capacity];
         }
-        public void Append(float[] frame, bool speech, bool discontinuity = false)
+        public void Append(float[] frame, bool speech, bool discontinuity = false) => Append(frame, speech, discontinuity, 0);
+
+        public void Append(float[] frame, bool speech, bool discontinuity, long captureStartedAtTicks)
         {
             if (frame == null || frame.Length < 512) throw new ArgumentException("Supply 512 mono samples at 16 kHz.");
             if (discontinuity) Reset();
-            if (IsFull) throw new InvalidOperationException("The utterance buffer is full; consume and reset it before appending more audio.");
+            if (IsFull && (speech || !IsCandidate))
+                throw new InvalidOperationException("The utterance buffer is full; consume and reset it before appending more audio.");
             if (speech)
             {
+                if (_speech == 0)
+                    CaptureStartedAtTicks = captureStartedAtTicks <= 0 ? 0 : captureStartedAtTicks -
+                        (long)(_preCount * (double)System.Diagnostics.Stopwatch.Frequency / 16000);
                 if (_silent > 0 || _speech == 0) ++_revision;
-                _silent = 0;
+                _silent = _storedSilence = 0;
                 if (_length == 0 && _preCount > 0)
                 {
                     Array.Copy(_preRoll, 0, _audio, 0, _preCount);
@@ -56,7 +63,14 @@ namespace MNN.Unity
                 }
                 _speech += 512;
             }
-            else if (_length > 0) _silent += 512;
+            else if (_length > 0)
+            {
+                _silent = Math.Min(int.MaxValue - 512, _silent) + 512;
+                // A slow recognizer must not turn endpoint silence into a recording
+                // overflow. Preserve the bounded PCM and keep the silence clock moving.
+                if (IsFull) return;
+                _storedSilence += 512;
+            }
             if (_length > 0 || speech)
             {
                 Array.Copy(frame, 0, _audio, _length, 512);
@@ -78,10 +92,10 @@ namespace MNN.Unity
         {
             if (maximumTrailingSilenceSamples < 0) throw new ArgumentOutOfRangeException(nameof(maximumTrailingSilenceSamples));
             if (!HasSpeech) throw new InvalidOperationException("No confirmed speech.");
-            var copy = new float[_length - Math.Max(0, _silent - maximumTrailingSilenceSamples)];
+            var copy = new float[_length - Math.Max(0, _storedSilence - maximumTrailingSilenceSamples)];
             Array.Copy(_audio, copy, copy.Length);
             return copy;
         }
-        public void Reset() { _length = _speech = _silent = _preCount = 0; ++_revision; }
+        public void Reset() { _length = _speech = _silent = _storedSilence = _preCount = 0; CaptureStartedAtTicks = 0; ++_revision; }
     }
 }

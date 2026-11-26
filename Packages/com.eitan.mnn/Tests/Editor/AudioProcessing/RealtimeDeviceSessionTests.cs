@@ -65,7 +65,8 @@ namespace MNN.Unity.Tests
             var binding = new Binding { CaptureStartsImmediately = false };
             var session = new MNNRealtimeDeviceSession(binding,
                 new MNNRealtimeDeviceSessionOptions { CaptureWarmupSeconds = .02 }, new Clock());
-            Assert.Throws<TimeoutException>(() => session.OpenAsync(CancellationToken.None).GetAwaiter().GetResult());
+            var failure = Assert.Throws<MNNMicrophoneUnavailableException>(() => session.OpenAsync(CancellationToken.None).GetAwaiter().GetResult());
+            Assert.IsInstanceOf<TimeoutException>(failure.InnerException);
             session.CloseAsync().GetAwaiter().GetResult();
             Assert.AreEqual(1, binding.InputStops); Assert.AreEqual(1, binding.OutputStops);
             Assert.Throws<InvalidOperationException>(() => session.OpenAsync(CancellationToken.None).GetAwaiter().GetResult());
@@ -141,6 +142,45 @@ namespace MNN.Unity.Tests
             Assert.AreEqual(2, binding.InputStops);
         }
 
+        [Test]
+        public void OutputBindingErrorsDoNotBecomeEndlessMicrophoneRetries()
+        {
+            var binding = new Binding { FailOutputBind = true };
+            var session = new MNNRealtimeDeviceSession(binding);
+            Assert.Throws<InvalidOperationException>(() => session.OpenAsync(CancellationToken.None).GetAwaiter().GetResult());
+            Assert.IsNull(session.MicrophoneFault);
+            session.CloseAsync().GetAwaiter().GetResult();
+        }
+
+        [Test]
+        public void StoppedInputRetainsItsCauseAfterDeviceCleanup()
+        {
+            var binding = new Binding();
+            var session = new MNNRealtimeDeviceSession(binding);
+            session.OpenAsync(CancellationToken.None).GetAwaiter().GetResult();
+            binding.Capturing = false;
+            binding.CaptureStartsImmediately = false;
+            session.Tick();
+            Assert.IsTrue(session.IsClosed);
+            Assert.IsInstanceOf<MNNMicrophoneUnavailableException>(session.MicrophoneFault);
+            session.CloseAsync().GetAwaiter().GetResult();
+            session.ResetForRetry();
+            Assert.IsNull(session.MicrophoneFault);
+        }
+
+        [Test]
+        public void MutedOutputIsNotClassifiedAsMicrophoneFailure()
+        {
+            var binding = new Binding();
+            var session = new MNNRealtimeDeviceSession(binding);
+            session.OpenAsync(CancellationToken.None).GetAwaiter().GetResult();
+            binding.Audible = false;
+            session.Tick();
+            Assert.IsTrue(session.IsClosed);
+            Assert.IsNull(session.MicrophoneFault);
+            session.CloseAsync().GetAwaiter().GetResult();
+        }
+
         private sealed class Clock : IMNNRealtimeDeviceClock
         {
             public double Seconds { get; private set; }
@@ -153,6 +193,7 @@ namespace MNN.Unity.Tests
             internal bool Capturing, CaptureStartsImmediately = true, CaptureEnabled, Audible = true, Playing;
             internal bool FailStopCapture;
             internal bool BlockPermission, FailCaptureStart;
+            internal bool FailOutputBind;
             internal Task PermissionCleanup;
             internal int PermissionCleanupThread;
             internal int Rate = 48000, BindCount, InputStops, OutputStops, Resets;
@@ -160,7 +201,7 @@ namespace MNN.Unity.Tests
             public override IMNNAudioCaptureSource Capture => this;
             public override MNNPcmFormat OutputFormat => new MNNPcmFormat(Rate, 1);
             public override MNNRealtimeDeviceSnapshot ReadState() => new MNNRealtimeDeviceSnapshot(
-                active: true, inputActive: true, capturing: Capturing, captureStarting: !Capturing,
+                active: true, inputActive: true, capturing: Capturing, captureStarting: !Capturing && CaptureStartsImmediately,
                 outputActive: true, outputRunning: true, playing: Playing, audible: Audible,
                 routeMatches: true, outputFormat: OutputFormat, renderedFrames: RenderedFrames);
             public override void ValidateFresh() { }
@@ -176,7 +217,8 @@ namespace MNN.Unity.Tests
             }
             public override void StartCapture(Action<MNNPcmFormat, int> negotiated)
             { if (FailCaptureStart) throw new InvalidOperationException("capture start"); negotiated(CaptureFormat, MaximumCaptureSamples); Capturing = CaptureStartsImmediately; }
-            public override void BindOutput(MNNRealtimeOutputPipeline output, MNNPcmFormat captureFormat, int capacity) => ++BindCount;
+            public override void BindOutput(MNNRealtimeOutputPipeline output, MNNPcmFormat captureFormat, int capacity)
+            { if (FailOutputBind) throw new InvalidOperationException("output configuration failed"); ++BindCount; }
             public override void StartPlayback() => Playing = true;
             public override void SetCaptureEnabled(bool enabled) => CaptureEnabled = enabled;
             public override void StopCapture() { ++InputStops; if (FailStopCapture) throw new InvalidOperationException("stop input"); Capturing = false; }

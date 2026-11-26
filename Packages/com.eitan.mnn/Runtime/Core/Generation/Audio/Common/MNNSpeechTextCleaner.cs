@@ -276,7 +276,7 @@ namespace MNN.Unity
                     category == UnicodeCategory.TitlecaseLetter || category == UnicodeCategory.ModifierLetter ||
                     category == UnicodeCategory.OtherLetter || category == UnicodeCategory.DecimalDigitNumber ||
                     category == UnicodeCategory.NonSpacingMark || category == UnicodeCategory.SpacingCombiningMark ||
-                    ".,!?;:'\"-–—…。，！？；：、‘’“”（）()".IndexOf(text[i]) >= 0)
+                    ".,!?;:'\"-–—…。，！？；：、‘’“”（）()/%％+＋$¥￥€£．".IndexOf(text[i]) >= 0)
                     output.Append(text, i, length);
                 else output.Append(' ');
                 i += length - 1;

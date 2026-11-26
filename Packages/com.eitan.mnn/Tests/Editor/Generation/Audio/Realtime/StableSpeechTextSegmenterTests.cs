@@ -88,6 +88,22 @@ namespace MNN.Unity.Tests
             CollectionAssert.AreEqual(new[] { "你好，" }, segments);
         }
 
+        [TestCase("明天14:30见，总额1,234.50元。")]
+        [TestCase("明天１４：３０见，总额１，２３４．５０元。")]
+        public void NumericFormatsRemainWholeAcrossEveryDeltaBoundary(string text)
+        {
+            for (int split = 0; split <= text.Length; ++split)
+            {
+                var segmenter = new MNNStableSpeechTextSegmenter();
+                var segments = new List<string>();
+                segmenter.Append(text.Substring(0, split), value => Add(segments, value));
+                segmenter.Append(text.Substring(split), value => Add(segments, value));
+                segmenter.Complete(value => Add(segments, value));
+                CollectionAssert.AreEqual(new[] { text.Substring(0, text.IndexOf('，') + 1), text.Substring(text.IndexOf('，') + 1) }, segments,
+                    "Split at " + split + " must not cut a time or grouped amount.");
+            }
+        }
+
         [Test]
         public void ConsumerBackpressureCanBeRetriedWithoutLosingStableSegment()
         {

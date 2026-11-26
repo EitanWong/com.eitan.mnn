@@ -23,6 +23,7 @@ namespace MNN.Unity
         public long DroppedCaptureBlocks => _queue.DroppedBlocks;
         public bool HasPendingCaptureFrames => _queue.HasPendingFrames;
         public Exception Fault => Volatile.Read(ref _fault);
+        public MNNMicrophoneMonitor Microphone { get; } = new MNNMicrophoneMonitor();
         public async Task PauseCaptureAsync(CancellationToken token)
         {
             token.ThrowIfCancellationRequested();
@@ -112,6 +113,7 @@ namespace MNN.Unity
                 _stream = Interlocked.Increment(ref _port._nextStream);
                 _position = _sequence = _lastPublishedTicks = 0;
                 _gap = true;
+                _port.Microphone.Reset();
                 _blockFrames = Math.Min(_scratch.Length, Math.Max(1, format.SampleRate / 100));
                 Volatile.Write(ref _port._format, new FormatSnapshot(_format));
             }
@@ -122,6 +124,7 @@ namespace MNN.Unity
                 try
                 {
                     if (Volatile.Read(ref _closed) != 0) return;
+                    _port.Microphone.Publish(buffer, format.Channels, Stopwatch.GetTimestamp());
                     // This runs after APM on the transport worker, independently of Unity Update.
                     _beforeCapture?.Invoke();
                     _port.CheckSafetyGate();

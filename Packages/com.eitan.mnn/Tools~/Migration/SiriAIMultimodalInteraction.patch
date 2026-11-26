@@ -111,7 +111,7 @@
              SupportsRecordedVoice = () => SupportsRecordedVoice,
 --- /dev/null
 +++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Conversation/SiriAIChat.Interaction.cs
-@@ -0,0 +1,141 @@
+@@ -0,0 +1,232 @@
 +using System;
 +using System.Threading.Tasks;
 +using System.Threading;
@@ -133,6 +133,26 @@
 +        private IMNNPresenceSource _presenceSource;
 +        private CancellationTokenSource _presenceLifetime;
 +        private Task _presenceChange = Task.CompletedTask;
++        private int _presenceRevision;
++        private bool _visualReady;
++        private bool _visualStarting;
++        private string _visualCameraError;
++        public WebCamTexture VisualCamera => _interactionCamera;
++        public bool IsVisualLoading => !_visualReady || _visualStarting || !_presenceChange.IsCompleted || IsPreparingConversation ||
++            _interactionCamera == null || !_interactionCamera.isPlaying;
++        public string VisualCameraStatus => !string.IsNullOrEmpty(_visualCameraError) ? _visualCameraError :
++            _interaction == null || !_interaction.ReadSettings().visualPresence ? "Camera is off. Enable visual presence and save." :
++            _visualStarting ? "Starting camera and visual models…" : !_visualReady ? "Waiting for camera and first visual observation…" :
++            _interactionCamera == null ? "Camera unavailable" : _interactionCamera.deviceName + " · " + _interactionCamera.width + " × " +
++                _interactionCamera.height + " · " + _interactionCamera.requestedFPS + " FPS requested";
++        /// <summary>Retry permission/device/model startup after the user corrects settings or reconnects the camera.</summary>
++        public void RetryVisualCamera() { _interactionConfiguration = null; _nextInteractionSettingsRead = 0; }
++        private void VisualObservation(MNNPresenceObservation observation) { _visualReady = true; }
++        private void VisualCameraFailed(Exception error)
++        {
++            _visualReady = false; _visualCameraError = error.Message;
++            if (_interactionCamera != null) _interactionCamera.Stop();
++        }
 +        /// <summary>Optional model-family adapter; invoked on a worker. Caller transfers source ownership to this session.</summary>
 +        public Func<MNNInteractionSettings, CancellationToken, IMNNPresenceSource> PresenceSourceFactory { get; set; }
 +        public MNNFaceGallery EnrolledFaces { get; } = new MNNFaceGallery();
@@ -148,7 +168,9 @@
 +
 +        private void UpdateInteractionPresence()
 +        {
-+            if (_context == null) return;
++            if (_context == null || _stopTask != null) return;
++            if (_visualReady && _interactionCamera != null && !_interactionCamera.isPlaying)
++            { _visualReady = false; RetryVisualCamera(); }
 +            if (_interactionSettings == null || Time.realtimeSinceStartupAsDouble >= _nextInteractionSettingsRead)
 +            {
 +                _interactionSettings = GetAcousticSettings().interaction ?? new MNNInteractionSettings();
@@ -159,16 +181,21 @@
 +            if (configuration != _interactionConfiguration)
 +            {
 +                _interactionConfiguration = configuration;
++                _visualReady = false; _visualCameraError = null;
 +                bool needed = settings.visualPresence || settings.audioVisualSpeech || settings.referenceSpeaker || settings.separateSpeakers;
 +                if (needed)
 +                {
 +                    _interaction = GetComponent<MNNInteractionComponent>() ?? gameObject.AddComponent<MNNInteractionComponent>();
++                    _interaction.Camera.Observation -= VisualObservation;
++                    _interaction.Camera.Failed -= VisualCameraFailed;
++                    _interaction.Camera.Observation += VisualObservation;
++                    _interaction.Camera.Failed += VisualCameraFailed;
 +                    _interaction.Configure(settings);
 +                }
 +                else if (_interaction != null) _interaction.Configure(settings);
 +                _context.Interaction = needed ? _interaction : null;
 +                _presenceLifetime?.Cancel();
-+                _presenceChange = ApplyPresenceSettingsAsync(settings.Snapshot(), _presenceChange);
++                _presenceChange = ApplyPresenceSettingsAsync(settings.Snapshot(), _presenceChange, ++_presenceRevision);
 +                Observe(() => _presenceChange);
 +            }
 +            _context.Interaction = settings.visualPresence || settings.audioVisualSpeech || settings.referenceSpeaker || settings.separateSpeakers ? _interaction : null;
@@ -197,38 +224,98 @@
 +            if (_context != null) _context.Interaction = interaction;
 +        }
 +
-+        private async Task ApplyPresenceSettingsAsync(MNNInteractionSettings settings, Task previousChange)
++        private async Task ApplyPresenceSettingsAsync(MNNInteractionSettings settings, Task previousChange, int revision)
 +        {
-+            try { await previousChange; } catch (Exception) { /* Prior failure was reported by Observe. Cleanup still must run. */ }
++            try { await previousChange; } catch (Exception) { /* Cleanup still runs after a reported failure. */ }
++            if (revision != _presenceRevision) return;
 +            var previous = _presenceLifetime;
 +            previous?.Cancel();
-+            _presenceLifetime = new CancellationTokenSource();
-+            var lifetime = _presenceLifetime;
-+            if (_interaction != null) await _interaction.StopCameraAsync();
-+            (_presenceSource as IDisposable)?.Dispose(); _presenceSource = null;
-+            if (_interactionCamera != null) { _interactionCamera.Stop(); Destroy(_interactionCamera); _interactionCamera = null; }
-+            previous?.Dispose();
-+            if (!settings.visualPresence || lifetime.IsCancellationRequested) return;
-+            if (!Application.HasUserAuthorization(UserAuthorization.WebCam))
-+            {
-+                if (!await RequestCameraPermission(lifetime.Token)) throw new UnauthorizedAccessException("Camera permission is required for visual presence.");
-+            }
-+            lifetime.Token.ThrowIfCancellationRequested();
-+            var factory = PresenceSourceFactory;
-+            string root = SiriAIModelInstallation.ModelsDirectory;
-+            var source = await Task.Run(() => factory != null ? factory(settings, lifetime.Token) :
-+                MNNFacePresenceSource.Load(Path.Combine(root, settings.detectorDirectory),
-+                    settings.faceRecognition ? Path.Combine(root, settings.recognizerDirectory) : null,
-+                    settings.faceRecognition ? EnrolledFaces : null), lifetime.Token);
-+            if (lifetime.IsCancellationRequested) { (source as IDisposable)?.Dispose(); return; }
++            var lifetime = _presenceLifetime = new CancellationTokenSource();
++            _visualReady = false; _visualStarting = settings.visualPresence; _visualCameraError = null;
++            IMNNPresenceSource source = null;
 +            try
 +            {
-+                _interactionCamera = new WebCamTexture(640, 480, 30);
++                if (_interaction != null) await _interaction.StopCameraAsync();
++                (_presenceSource as IDisposable)?.Dispose(); _presenceSource = null;
++                ReleaseVisualCamera();
++                previous?.Dispose();
++                if (!settings.visualPresence) return;
++                var camera = settings.camera ?? new MNNCameraSettings(); camera.Validate();
++                if (!Application.HasUserAuthorization(UserAuthorization.WebCam) && !await RequestCameraPermission(lifetime.Token))
++                    throw new UnauthorizedAccessException("Camera permission is required for visual presence. Allow camera access in system settings, then retry.");
++                lifetime.Token.ThrowIfCancellationRequested();
++                var devices = WebCamTexture.devices;
++                int selected = MNNCameraSettings.SelectDevice(Array.ConvertAll(devices, device => device.name),
++                    Array.ConvertAll(devices, device => device.isFrontFacing), camera.deviceName);
++                if (selected < 0) throw new InvalidOperationException(string.IsNullOrEmpty(camera.deviceName)
++                    ? "No camera is connected. Connect a camera, then retry." : "The selected camera is disconnected. Choose another camera or retry.");
++                _interaction.Camera.Configure(camera);
++                // Start capture immediately after permission; model loading must not delay camera startup.
++                _interactionCamera = new WebCamTexture(devices[selected].name, camera.RequestedWidth, camera.RequestedHeight, camera.RequestedFramesPerSecond);
 +                _interactionCamera.Play();
++                string root = SiriAIModelInstallation.ModelsDirectory;
++                var factory = PresenceSourceFactory;
++                source = await Task.Run(() => factory != null ? factory(settings, lifetime.Token) :
++                    MNNFacePresenceSource.Load(Path.Combine(root, settings.detectorDirectory),
++                        settings.faceRecognition ? Path.Combine(root, settings.recognizerDirectory) : null,
++                        settings.faceRecognition ? EnrolledFaces : null), lifetime.Token);
++                lifetime.Token.ThrowIfCancellationRequested();
++                // Verify readable camera pixels in the player loop; a transient new-frame flag is not a startup handshake.
++                var frameReady = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
++                var frameWait = StartCoroutine(WaitForVisualCameraFrame(_interactionCamera, camera.startupTimeoutSeconds, frameReady));
++                try
++                {
++                    using (lifetime.Token.Register(() => frameReady.TrySetCanceled())) await frameReady.Task;
++                }
++                finally { if (frameWait != null) StopCoroutine(frameWait); }
++                lifetime.Token.ThrowIfCancellationRequested();
 +                _interaction.StartCamera(_interactionCamera, source);
-+                _presenceSource = source;
++                _presenceSource = source; source = null;
 +            }
-+            catch { (source as IDisposable)?.Dispose(); throw; }
++            catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { ReleaseVisualCamera(); }
++            catch (Exception error)
++            {
++                _visualCameraError = error.Message; ReleaseVisualCamera();
++                throw;
++            }
++            finally { (source as IDisposable)?.Dispose(); _visualStarting = false; }
++        }
++
++        private static IEnumerator WaitForVisualCameraFrame(WebCamTexture camera, float timeoutSeconds, TaskCompletionSource<bool> completion)
++        {
++            double deadline = Time.realtimeSinceStartupAsDouble + timeoutSeconds;
++            while (!completion.Task.IsCompleted)
++            {
++                // A camera may deliver its first frame while models load. Accept its readable buffer
++                // even when didUpdateThisFrame is false in this phase; tracking still requires new frames.
++                yield return null;
++                if (camera == null)
++                {
++                    completion.TrySetException(new InvalidOperationException("Camera was released before delivering a frame."));
++                    yield break;
++                }
++                if (HasReadableVisualCameraFrame(camera))
++                    completion.TrySetResult(true);
++                else if (Time.realtimeSinceStartupAsDouble >= deadline)
++                    completion.TrySetException(new TimeoutException("Camera did not deliver frames. Check device access and retry."));
++            }
++        }
++
++        private static bool HasReadableVisualCameraFrame(WebCamTexture camera)
++        {
++            if (!camera.isPlaying || camera.width <= 16 || camera.height <= 16) return false;
++            try
++            {
++                var pixels = camera.GetPixels32();
++                return pixels != null && pixels.LongLength == (long)camera.width * camera.height;
++            }
++            catch (UnityException) { return false; } // Device may be negotiating its first readable buffer.
++        }
++
++        private void ReleaseVisualCamera()
++        {
++            if (_interactionCamera == null) return;
++            _interactionCamera.Stop(); Destroy(_interactionCamera); _interactionCamera = null;
 +        }
 +
 +        private static async Task<bool> RequestCameraPermission(CancellationToken token)
@@ -243,13 +330,17 @@
 +
 +        private async Task StopInteractionAsync()
 +        {
++            ++_presenceRevision;
 +            _presenceLifetime?.Cancel();
 +            try { await _presenceChange; } catch (Exception) { }
 +            if (_interaction != null) await _interaction.StopCameraAsync();
 +            (_presenceSource as IDisposable)?.Dispose(); _presenceSource = null;
-+            if (_interactionCamera != null) { _interactionCamera.Stop(); Destroy(_interactionCamera); _interactionCamera = null; }
++            ReleaseVisualCamera();
++            if (_interaction != null)
++            { _interaction.Camera.Observation -= VisualObservation; _interaction.Camera.Failed -= VisualCameraFailed; }
 +            _presenceLifetime?.Dispose(); _presenceLifetime = null;
 +            _interactionConfiguration = null; _interactionSettings = null; _lastPresenceAdmission = false;
++            _visualReady = _visualStarting = false; _visualCameraError = null;
 +        }
 +    }
 +}
@@ -277,7 +368,16 @@
              _context.Input.SetRealtime(false);
              _registration = backend.CreateRegistration(_context) ??
                  throw new InvalidOperationException("The backend returned no registration.");
-@@ -466,6 +467,7 @@
+@@ -430,6 +431,8 @@
+             bool audioClosed = false;
+             try { if (_audio != null) await _audio.CloseAsync(); audioClosed = true; }
+             catch (Exception error) { failure = error; }
++            try { await StopInteractionAsync(); }
++            catch (Exception error) { failure = CombineFailures("Visual interaction cleanup failed.", failure, error); }
+             try { _lifetime?.Cancel(); }
+             catch (Exception error) { failure = CombineFailures("Audio close and lifetime cancellation failed.", failure, error); }
+             try { await _realtimePreparationTask; }
+@@ -466,6 +469,7 @@
          private void Update()
          {
              _backgroundReply?.ObservePresentation(_context?.Output);
@@ -285,19 +385,19 @@
              UpdateAcousticWake();
              if (_context != null && !IsResettingConversation)
              {
-@@ -543,7 +545,7 @@
+@@ -543,7 +547,7 @@
              onError.Invoke(error.Message);
          }
  
 -        private void OnDisable() => Observe(StopConversationAsync);
 -        private void OnDestroy() => Observe(StopConversationAsync);
-+        private void OnDisable() { Observe(StopInteractionAsync); Observe(StopConversationAsync); }
-+        private void OnDestroy() { Observe(StopInteractionAsync); Observe(StopConversationAsync); }
++        private void OnDisable() { Observe(StopConversationAsync); }
++        private void OnDestroy() { Observe(StopConversationAsync); }
      }
  }
 --- /dev/null
 +++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Interaction.cs
-@@ -0,0 +1,77 @@
+@@ -0,0 +1,86 @@
 +using MNN.Unity;
 +using UnityEngine;
 +using UnityEngine.UI;
@@ -309,17 +409,21 @@
 +        private MNNPresenceComponent _presencePresentation;
 +        private CanvasGroup _presenceCanvas, _presenceBlack;
 +        private Transform _presenceOrbContainer;
-+        private bool _presencePresentationActive;
++        private bool _presencePresentationActive, _presenceVisualHeld;
 +
 +        private void TickInteractionPresentation()
 +        {
 +            if (Input.GetKeyDown(KeyCode.Comma) && (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl) ||
 +                Input.GetKey(KeyCode.LeftCommand) || Input.GetKey(KeyCode.RightCommand))) OpenSettings();
++            TickCameraSettings();
 +            var interaction = _chat?.Interaction;
 +            bool enabled = interaction != null && interaction.ReadSettings().visualPresence;
 +            if (!enabled && !_presencePresentationActive) return;
 +            if (_presenceCanvas == null && _canvasRoot != null)
-+                _presenceCanvas = _canvasRoot.GetComponent<CanvasGroup>() ?? _canvasRoot.AddComponent<CanvasGroup>();
++            {
++                _presenceCanvas = _canvasRoot.GetComponent<CanvasGroup>();
++                if (_presenceCanvas == null) _presenceCanvas = _canvasRoot.AddComponent<CanvasGroup>();
++            }
 +            if (!enabled)
 +            {
 +                if (_presencePresentation != null) _presencePresentation.ConfigurePresentation(null, null, MNNPresenceSleepDisplay.Hidden);
@@ -349,7 +453,12 @@
 +            }
 +            _presencePresentation = interaction.Presence;
 +            // Keep settings usable so camera gating can always be disabled without a visible face.
-+            bool settingsOpen = IsSettingsOpen || IsSetupOpen;
++            bool settingsOpen = IsSettingsOpen || IsSetupOpen || _chat.IsVisualLoading;
++            if (_presenceVisualHeld != settingsOpen || !_presencePresentationActive)
++            {
++                _presencePresentation.ConfigureVisualRoot(settingsOpen ? null : _presenceOrbContainer);
++                _presenceVisualHeld = settingsOpen;
++            }
 +            _presencePresentation.ConfigurePresentation(settingsOpen ? null : _presenceCanvas,
 +                settingsOpen ? null : _presenceBlack, interaction.ReadSettings().sleepDisplay);
 +            if (settingsOpen)
@@ -400,8 +509,254 @@
          }
          private int _wakePreviewRevision;
 --- /dev/null
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Camera.cs
+@@ -0,0 +1,77 @@
++using System;
++using MNN.Unity;
++using UnityEngine;
++using UnityEngine.UI;
++
++namespace MNN.Samples.SiriAI
++{
++    public sealed partial class SiriAIChatView
++    {
++        private Text _cameraSettingsStatus;
++        private RawImage _cameraSettingsPreview;
++        private AspectRatioFitter _cameraSettingsAspect;
++        private Func<WebCamDevice[]> _cameraDevices = () => WebCamTexture.devices;
++
++        private void BuildCameraSettings(MNNInteractionSettings interaction)
++        {
++            var camera = interaction.camera ?? (interaction.camera = new MNNCameraSettings());
++            AddSettingsTitle("Camera", "Visual presence automatically opens the camera after permission is granted. Save to apply camera changes.");
++            var devices = _cameraDevices();
++            var names = new string[devices.Length + 1]; names[0] = "Automatic (prefer front camera)";
++            for (int i = 0; i < devices.Length; ++i) names[i + 1] = devices[i].name;
++            int missing = -1;
++            if (!string.IsNullOrEmpty(camera.deviceName) && Array.FindIndex(devices, device => device.name == camera.deviceName) < 0)
++            {
++                missing = names.Length;
++                Array.Resize(ref names, names.Length + 1); names[missing] = camera.deviceName + " · " + Localize("Disconnected");
++            }
++            AddEnumField("Camera", "The automatic choice prefers a front camera; an unavailable saved device is never silently replaced.",
++                () => string.IsNullOrEmpty(camera.deviceName) ? 0 : Math.Max(missing, Array.FindIndex(devices, device => device.name == camera.deviceName) + 1),
++                selected => { if (selected != missing) camera.deviceName = selected == 0 ? "" : devices[selected - 1].name; }, names);
++            var refresh = SettingsButton(_settingsContent, "Refresh cameras", GlassInset, Ink, 17);
++            refresh.name = "Refresh cameras"; FixedHeight(refresh.gameObject, 44);
++            refresh.onClick.AddListener(() => { if (ReadSettingsFields()) ShowSettingsTab(VisionTab, false); });
++            AddBoolField("Automatic camera quality", "Requests 1280 × 720 at 30 FPS; analyzes up to 640 pixels at 10 FPS, or 2 FPS while asleep. Actual capture depends on the camera.",
++                () => camera.automaticQuality, enabled => UpdateAudioSettings(() => camera.automaticQuality = enabled));
++            if (!camera.automaticQuality)
++            {
++                int[] widths = {640, 1280, 1920, 3840}, heights = {480, 720, 1080, 2160};
++                AddEnumField("Camera resolution", "Requested resolution; the device may negotiate another size.",
++                    () => Array.IndexOf(widths, camera.width), selected => { camera.width = widths[selected]; camera.height = heights[selected]; },
++                    new[] { "640 × 480", "1280 × 720", "1920 × 1080", "3840 × 2160" });
++                AddIntField("Camera frame rate", "Requested capture FPS.", () => camera.framesPerSecond, value => camera.framesPerSecond = value, 1, 60);
++                AddIntField("Detection frame rate", "Maximum inference FPS; busy frames are dropped.", () => camera.detectionFramesPerSecond,
++                    value => camera.detectionFramesPerSecond = value, 1, 30);
++                AddIntField("Sleep detection frame rate", "Keep low-frequency detection active to wake when a person returns.", () => camera.sleepFramesPerSecond,
++                    value => camera.sleepFramesPerSecond = value, 1, 10);
++                AddIntField("Detection image size", "Maximum image edge in pixels, before model preprocessing.", () => camera.maximumImageEdge,
++                    value => camera.maximumImageEdge = value, 160, 1280);
++            }
++            new SettingsForm(this).Number("Camera startup timeout (s)", "Keep the loading interface visible while waiting for camera frames.",
++                () => camera.startupTimeoutSeconds, value => camera.startupTimeoutSeconds = value, 1, 120);
++            _cameraSettingsStatus = Label(_settingsContent, "", 16, Muted);
++            _cameraSettingsStatus.name = "Camera Status";
++            _cameraSettingsStatus.gameObject.AddComponent<LayoutElement>().minHeight = 64;
++            var retry = SettingsButton(_settingsContent, "Retry camera", GlassInset, Ink, 17);
++            FixedHeight(retry.gameObject, 44); retry.onClick.AddListener(() => { if (!_editorPreview) _chat?.RetryVisualCamera(); });
++            TickCameraSettings();
++        }
++
++        private void TickCameraSettings()
++        {
++            if (!IsSettingsOpen || _settingsTab != VisionTab || _cameraSettingsStatus == null) return;
++            string permission = Application.HasUserAuthorization(UserAuthorization.WebCam) ? "Camera permission granted" : "Camera permission required";
++            _cameraSettingsStatus.text = Localize(permission) + "\n" + (_editorPreview ? Localize("Preview only. Camera is not started.") : Localize(_chat?.VisualCameraStatus ?? "Camera unavailable"));
++            if (_cameraSettingsPreview == null) return;
++            var camera = _chat?.VisualCamera;
++            bool ready = !_editorPreview && camera != null && camera.isPlaying && camera.width > 16;
++            _cameraSettingsPreview.enabled = ready;
++            _cameraSettingsPreview.texture = ready ? camera : null;
++            if (ready) LayoutCameraPreview(camera.width, camera.height, camera.videoRotationAngle, camera.videoVerticallyMirrored);
++            var interaction = _chat?.Interaction;
++            bool detecting = interaction != null && interaction.ReadSettings().visualPresence;
++            UpdateCameraOverlay(ready && detecting ? interaction.Camera.LatestObservation : null,
++                detecting ? interaction.Presence.Current : default, Time.realtimeSinceStartupAsDouble, ready && detecting);
++        }
++    }
++}
+--- /dev/null
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Camera.cs.meta
+@@ -0,0 +1,11 @@
++fileFormatVersion: 2
++guid: 48f9ecb7f92e4c3bbe0e5855542dd3f4
++MonoImporter:
++  externalObjects: {}
++  serializedVersion: 2
++  defaultReferences: []
++  executionOrder: 0
++  icon: {instanceID: 0}
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
+--- /dev/null
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.CameraPreview.cs
+@@ -0,0 +1,135 @@
++using System.Collections.Generic;
++using MNN.Unity;
++using UnityEngine;
++using UnityEngine.UI;
++
++namespace MNN.Samples.SiriAI
++{
++    public sealed partial class SiriAIChatView
++    {
++        private sealed class CameraDetectionBox
++        {
++            public RectTransform Root;
++            public Text Caption;
++            public Image[] Edges;
++        }
++
++        private RectTransform _cameraPreviewSurface;
++        private Text _cameraPresenceStatus;
++        private readonly List<CameraDetectionBox> _cameraDetectionBoxes = new List<CameraDetectionBox>();
++        private static readonly Color CameraConfirmed = new Color(.22f, 1, .58f);
++        private static readonly Color CameraPending = new Color(1, .78f, .25f);
++        private static readonly Color CameraDetected = new Color(.3f, .8f, 1);
++
++        private void BuildCameraPreview()
++        {
++            _cameraDetectionBoxes.Clear();
++            var frame = RectObject("Camera Preview", _settingsContent);
++            FixedHeight(frame.gameObject, 260);
++            var background = frame.gameObject.AddComponent<Image>();
++            background.color = new Color(.035f, .045f, .06f); background.raycastTarget = false;
++            _cameraPreviewSurface = RectObject("Upright Camera Surface", frame);
++            Stretch(_cameraPreviewSurface);
++            _cameraSettingsAspect = _cameraPreviewSurface.gameObject.AddComponent<AspectRatioFitter>();
++            _cameraSettingsAspect.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
++            _cameraSettingsAspect.aspectRatio = 16f / 9;
++            var preview = RectObject("Live Camera", _cameraPreviewSurface);
++            _cameraSettingsPreview = preview.gameObject.AddComponent<RawImage>();
++            _cameraSettingsPreview.raycastTarget = false; _cameraSettingsPreview.enabled = false;
++            _cameraPresenceStatus = Label(frame, "Enable visual presence and save to see live detection.", 15, Color.white);
++            _cameraPresenceStatus.name = "Presence Preview Status";
++            var badge = _cameraPresenceStatus.rectTransform;
++            badge.anchorMin = new Vector2(0, 1); badge.anchorMax = Vector2.one; badge.pivot = new Vector2(.5f, 1);
++            badge.offsetMin = new Vector2(12, -58); badge.offsetMax = new Vector2(-12, -8);
++            _cameraPresenceStatus.alignment = TextAnchor.UpperLeft;
++            _cameraPresenceStatus.gameObject.AddComponent<Shadow>().effectColor = Color.black;
++            Label(_settingsContent, "Live applied settings. Save changes to update detection.", 14, Muted);
++        }
++
++        private void LayoutCameraPreview(int width, int height, int rotation, bool mirrored)
++        {
++            bool quarterTurn = rotation % 180 != 0;
++            _cameraSettingsAspect.aspectRatio = quarterTurn ? (float)height / width : (float)width / height;
++            var raw = _cameraSettingsPreview.rectTransform;
++            raw.anchorMin = raw.anchorMax = raw.pivot = new Vector2(.5f, .5f);
++            raw.anchoredPosition = Vector2.zero;
++            var size = _cameraPreviewSurface.rect.size;
++            raw.sizeDelta = quarterTurn ? new Vector2(size.y, size.x) : size;
++            raw.localEulerAngles = new Vector3(0, 0, -rotation);
++            _cameraSettingsPreview.uvRect = mirrored ? new Rect(0, 1, 1, -1) : new Rect(0, 0, 1, 1);
++        }
++
++        private void UpdateCameraOverlay(MNNPresenceObservation? observation, MNNPresenceSnapshot presence, double now, bool ready)
++        {
++            for (int i = 0; i < _cameraDetectionBoxes.Count; ++i) _cameraDetectionBoxes[i].Root.gameObject.SetActive(false);
++            bool fresh = ready && observation.HasValue && now >= observation.Value.CapturedAt && now - observation.Value.CapturedAt <= .75;
++            var frame = fresh ? observation.Value.DetectionFrame : null;
++            bool admitted = fresh && presence.CanStartInteraction && presence.TrackId == observation.Value.TrackId;
++            _cameraPresenceStatus.color = admitted ? CameraConfirmed : CameraPending;
++            if (!ready)
++            {
++                _cameraPresenceStatus.text = Localize(_editorPreview ? "Preview only. Camera is not started." :
++                    _chat != null && _chat.IsVisualLoading ? _chat.VisualCameraStatus : "Enable visual presence and save to see live detection.");
++                return;
++            }
++            string state = PresencePreviewState(presence.State, admitted);
++            if (!fresh) { _cameraPresenceStatus.text = Localize("Waiting for fresh detection…") + " · " + state; return; }
++            _cameraPresenceStatus.text = (frame == null ? Localize("Detection boxes unavailable") :
++                frame.Detections.Count == 0 ? Localize("No face detected") : Localize("Faces") + ": " + frame.Detections.Count) + " · " + state;
++            if (frame == null) return;
++            for (int i = 0; i < System.Math.Min(32, frame.Detections.Count); ++i)
++            {
++                var detection = frame.Detections[i];
++                float left = Mathf.Clamp01(detection.X / frame.Width), right = Mathf.Clamp01((detection.X + detection.Width) / frame.Width);
++                float top = Mathf.Clamp01(detection.Y / frame.Height), bottom = Mathf.Clamp01((detection.Y + detection.Height) / frame.Height);
++                if (right <= left || bottom <= top) continue;
++                while (_cameraDetectionBoxes.Count <= i) _cameraDetectionBoxes.Add(CreateCameraDetectionBox());
++                var box = _cameraDetectionBoxes[i];
++                box.Root.gameObject.SetActive(true);
++                box.Root.anchorMin = new Vector2(left, 1 - bottom); box.Root.anchorMax = new Vector2(right, 1 - top);
++                box.Root.offsetMin = box.Root.offsetMax = Vector2.zero;
++                bool target = frame.SelectedIndex == i;
++                Color color = target ? admitted ? CameraConfirmed : CameraPending : CameraDetected;
++                foreach (var edge in box.Edges) edge.color = color;
++                box.Caption.color = color;
++                box.Caption.text = Localize(target ? "Target" : "Face") + " " + detection.Score.ToString("P0");
++            }
++        }
++
++        private string PresencePreviewState(MNNPresenceState state, bool admitted)
++        {
++            switch (state)
++            {
++                case MNNPresenceState.Present: return Localize(admitted ? "Ready to interact" : "Interaction not admitted");
++                case MNNPresenceState.Acquiring: return Localize("Confirming presence…");
++                case MNNPresenceState.Grace: return Localize("Brief absence · keeping interface");
++                case MNNPresenceState.Standby: return Localize("Standby");
++                default: return Localize("Sleeping · watching for return");
++            }
++        }
++
++        private CameraDetectionBox CreateCameraDetectionBox()
++        {
++            var root = RectObject("Detection Box", _cameraPreviewSurface);
++            var edges = new Image[4];
++            for (int i = 0; i < edges.Length; ++i)
++            {
++                var rect = RectObject("Box Edge", root);
++                bool horizontal = i < 2;
++                rect.anchorMin = horizontal ? new Vector2(0, i) : new Vector2(i - 2, 0);
++                rect.anchorMax = horizontal ? new Vector2(1, i) : new Vector2(i - 2, 1);
++                rect.sizeDelta = horizontal ? new Vector2(0, 2) : new Vector2(2, 0);
++                rect.anchoredPosition = Vector2.zero;
++                edges[i] = rect.gameObject.AddComponent<Image>(); edges[i].raycastTarget = false;
++            }
++            var caption = Label(root, "", 13, CameraDetected, false);
++            caption.name = "Detection Caption"; caption.raycastTarget = false;
++            caption.alignment = TextAnchor.UpperLeft;
++            caption.rectTransform.anchorMin = new Vector2(0, 1); caption.rectTransform.anchorMax = Vector2.one;
++            caption.rectTransform.pivot = Vector2.up;
++            caption.rectTransform.offsetMin = new Vector2(4, -24); caption.rectTransform.offsetMax = new Vector2(-4, -3);
++            caption.gameObject.AddComponent<Shadow>().effectColor = Color.black;
++            return new CameraDetectionBox {Root = root, Edges = edges, Caption = caption};
++        }
++    }
++}
+--- /dev/null
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.CameraPreview.cs.meta
+@@ -0,0 +1,11 @@
++fileFormatVersion: 2
++guid: f4fc65a510fe4d189f1d4f6e9064fd6d
++MonoImporter:
++  externalObjects: {}
++  serializedVersion: 2
++  defaultReferences: []
++  executionOrder: 0
++  icon: {instanceID: 0}
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
+--- /dev/null
 +++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Interaction.cs
-@@ -0,0 +1,58 @@
+@@ -0,0 +1,62 @@
 +using System;
 +using MNN.Unity;
 +
@@ -418,12 +773,18 @@
 +            { SettingsDescription("Add Acoustic Processing to configure visual interaction."); return; }
 +            var value = acoustics.interaction ?? (acoustics.interaction = new MNNInteractionSettings());
 +            AddSettingsTitle("Vision", "Changes apply after saving and restarting the conversation.");
++            BuildCameraPreview();
 +            AddBoolField("Visual presence", "Allow new voice interactions only while a confirmed target is visible.",
 +                () => value.visualPresence, enabled => UpdateAudioSettings(() => value.visualPresence = enabled));
 +            AddBoolField("Recognized identities only", "Requires enrolled identities and a ready recognition provider.",
 +                () => value.faceRecognition, enabled => UpdateAudioSettings(() => value.faceRecognition = enabled));
 +            AddBoolField("Image context", "Use a fresh target image for supported multimodal requests.",
 +                () => value.imageContext, enabled => UpdateAudioSettings(() => value.imageContext = enabled));
++            BuildVisionModelSelection("Face detection model", "Choose an installed model or download a supported detector.",
++                FaceDetectionModelStage, () => value.detectorDirectory, directory => value.detectorDirectory = directory);
++            BuildVisionModelSelection("Face recognition model", "Used only when identity matching is enabled.",
++                FaceRecognitionModelStage, () => value.recognizerDirectory, directory => value.recognizerDirectory = directory);
++            BuildCameraSettings(value);
 +            if (value.visualPresence)
 +            {
 +                var form = new SettingsForm(this);
@@ -437,8 +798,6 @@
 +                    selected => value.sleepDisplay = (MNNPresenceSleepDisplay)selected, new[] { "Hide UI", "Dimmed standby", "Black screen" });
 +                AddTextField("Allowed identities", "Comma-separated enrolled identifiers.", () => string.Join(", ", value.allowedIdentities ?? Array.Empty<string>()),
 +                    text => value.allowedIdentities = text.Split(new[] { ',', ';', '\n' }, StringSplitOptions.RemoveEmptyEntries));
-+                AddTextField("Presence model directory", "Any installed provider-compatible detector.", () => value.detectorDirectory, text => value.detectorDirectory = text.Trim());
-+                AddTextField("Face recognition directory", "Used only when identity matching is enabled.", () => value.recognizerDirectory, text => value.recognizerDirectory = text.Trim());
 +            }
 +        }
 +
@@ -474,16 +833,191 @@
 +  userData: 
 +  assetBundleName: 
 +  assetBundleVariant: 
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Models.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.Models.cs
+@@ -128,14 +128,15 @@
+         }
+ 
+         private List<SiriAIModelCatalog.Entry> CompatibleModels(int stage) =>
+-            (_settingsDraft.Catalog?.ForStage(stage) ?? new List<SiriAIModelCatalog.Entry>())
++            (IsVisionModelStage(stage) ? CompatibleVisionModels(stage) :
++                _settingsDraft.Catalog?.ForStage(stage) ?? new List<SiriAIModelCatalog.Entry>())
+                 .OrderBy(entry => entry.installedDirectory == null).ToList();
+ 
+         private bool ModelChoiceSelectable(int index)
+         {
+             if (index >= _modelPickerEntries.Count) return true; // String-only menus also use this virtual list.
+             var entry = _modelPickerEntries[index];
+-            return SiriAIModelCatalog.CanSelect(entry, _modelPickerStage) &&
++            return CanSelectPickerModel(entry) &&
+                 (_modelPickerStage != 0 || SiriAISettingsConstraints.SupportsModel(entry.adapter, _settingsDraft.Configuration.mode));
+         }
+ 
+@@ -200,9 +201,9 @@
+                 _modelPickerOptions.Add(title + "  ·  " + FormatModelSize(entry.bytes) + "\n" +
+                     (entry.remote == null ? Localize("Legacy profile") : entry.remote.provider + " · " +
+                         (string.IsNullOrEmpty(entry.revision) ? "default" : entry.revision.Substring(0, Math.Min(8, entry.revision.Length)))) +
+-                    (entry.remote == null ? "" : " · " + Localize(!SiriAIModelCatalog.CanSelect(entry, _modelPickerStage)
++                    (entry.remote == null ? "" : " · " + Localize(!CanSelectPickerModel(entry)
+                         ? "SiriAI adapter unavailable" : !ModelChoiceSelectable(_modelPickerEntries.Count - 1)
+-                            ? "Unavailable in this conversation mode" : AcousticModelPicker ? "Downloads when selected" : "Downloads when needed")));
++                            ? "Unavailable in this conversation mode" : (AcousticModelPicker || VisionModelPicker) ? "Downloads when selected" : "Downloads when needed")));
+             }
+         }
+ 
+@@ -388,6 +389,7 @@
+         {
+             // Each async owner disposes its source after all callbacks and file I/O have ended.
+             _acousticModelCancellation?.Cancel();
++            _visionModelCancellation?.Cancel();
+             _catalogCancellation?.Cancel();
+             _catalogCancellation = null;
+             _catalogBusy = _catalogAttempted = false;
 --- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.UI.cs
 +++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.UI.cs
 @@ -59,6 +59,7 @@
              CreateSettingsTab(_settingsNavigation, "Providers", 1, SiriAIActionGlyph.Models);
              CreateSettingsTab(_settingsNavigation, "Appearance", 2, SiriAIActionGlyph.Appearance);
              CreateSettingsTab(_settingsNavigation, "Audio", 3, SiriAIActionGlyph.Audio);
-+            CreateSettingsTab(_settingsNavigation, "Vision", VisionTab, SiriAIActionGlyph.Appearance);
++            CreateSettingsTab(_settingsNavigation, "Vision", VisionTab, SiriAIActionGlyph.Eye);
              CreateSettingsTab(_settingsNavigation, "System", DiagnosticsTab, SiriAIActionGlyph.System);
              if (harness != null) CreateSettingsTab(_settingsNavigation, "Tasks", HarnessTab, SiriAIActionGlyph.Tasks);
              CreateSettingsTab(_settingsNavigation, "Interaction", DesktopTab, SiriAIActionGlyph.Keyboard);
+--- /dev/null
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.VisionModels.cs
+@@ -0,0 +1,118 @@
++using System;
++using System.Collections.Generic;
++using System.IO;
++using System.Linq;
++using System.Threading;
++using System.Threading.Tasks;
++using MNN.Unity;
++
++namespace MNN.Samples.SiriAI
++{
++    public sealed partial class SiriAIChatView
++    {
++        private const int FaceDetectionModelStage = 20, FaceRecognitionModelStage = 21;
++        private CancellationTokenSource _visionModelCancellation;
++        private bool VisionModelPicker => IsVisionModelStage(_modelPickerStage);
++        private static bool IsVisionModelStage(int stage) => stage == FaceDetectionModelStage || stage == FaceRecognitionModelStage;
++        private static MNNImageTaskProfile VisionProfile(int stage) => stage == FaceDetectionModelStage
++            ? MNNImageTaskProfile.Scrfd500M : stage == FaceRecognitionModelStage ? MNNImageTaskProfile.MobileFaceNet
++            : throw new ArgumentOutOfRangeException(nameof(stage));
++        private static string VisionCategory(int stage) => (stage == FaceDetectionModelStage
++            ? MNNModelCatalogCategory.FaceDetection : MNNModelCatalogCategory.FaceRecognition).ToString();
++        private static string VisionModelId(int stage, string directory) => "local:vision:" + stage + ":" + directory;
++        private bool CanSelectPickerModel(SiriAIModelCatalog.Entry entry) => VisionModelPicker
++            ? CanSelectVisionModel(entry, _modelPickerStage) : SiriAIModelCatalog.CanSelect(entry, _modelPickerStage);
++        private static bool CanSelectVisionModel(SiriAIModelCatalog.Entry entry, int stage) => entry.installedDirectory != null ||
++            MNNImageTaskConfig.TryGetProfile(entry.remote, out var profile) && profile == VisionProfile(stage);
++
++        private List<SiriAIModelCatalog.Entry> CompatibleVisionModels(int stage)
++        {
++            var result = _settingsDraft.Catalog.Entries.Where(entry => entry.installedDirectory == null && entry.remote != null &&
++                (entry.remote.category == VisionCategory(stage) ||
++                MNNImageTaskConfig.TryGetProfile(entry.remote, out var profile) && profile == VisionProfile(stage))).ToList();
++            var directories = new HashSet<string>(StringComparer.Ordinal);
++            string root = _acousticModelsDirectory();
++            try
++            {
++                if (Directory.Exists(root)) foreach (string directory in Directory.GetDirectories(root)) directories.Add(Path.GetFullPath(directory));
++                var settings = _settingsDraft.Acoustics.interaction;
++                directories.Add(SiriAIAcousticModelResources.ResolvePath(root, stage == FaceDetectionModelStage ? settings.detectorDirectory : settings.recognizerDirectory));
++            }
++            catch (Exception error) when (VisionFileError(error)) { }
++            foreach (string directory in directories)
++            {
++                try
++                {
++                    var config = MNNImageTaskConfig.Read(directory);
++                    if (config.profile != VisionProfile(stage)) continue;
++                    string graph = config.Resolve(directory, false); // Presence hint only; selection verifies SHA on a worker.
++                    result.Add(new SiriAIModelCatalog.Entry { modelId = VisionModelId(stage, directory),
++                        repository = Path.GetFileName(directory), installedDirectory = directory, bytes = new FileInfo(graph).Length,
++                        remote = new MNNRemoteModel { name = Path.GetFileName(directory), category = VisionCategory(stage) } });
++                }
++                catch (Exception error) when (VisionFileError(error)) { }
++            }
++            return result;
++        }
++        private static bool VisionFileError(Exception error) => error is IOException || error is ArgumentException ||
++            error is UnauthorizedAccessException || error is NotSupportedException || error is System.Security.SecurityException;
++
++        private void BuildVisionModelSelection(string title, string detail, int stage, Func<string> read, Action<string> write)
++        {
++            string current = string.IsNullOrWhiteSpace(read()) ? "Search for a model" : read();
++            BuildModelSelection(title, detail, current, title, stage, () =>
++            {
++                try { return VisionModelId(stage, SiriAIAcousticModelResources.ResolvePath(_acousticModelsDirectory(), read())); }
++                catch (Exception error) when (VisionFileError(error)) { return null; }
++            }, selected => _ = SelectVisionModelAsync(stage, selected, write));
++        }
++
++        private Func<string, MNNRemoteModel, CancellationToken, Task<string>> _installVisionModel = (root, model, token) =>
++            MNNModelInstallation.EnsureAsync(MNNModelInstallation.DirectoryFor(root, model,
++                MNNConversationModelCatalog.DefaultInstallationName(model)), model, token: token);
++
++        private async Task SelectVisionModelAsync(int stage, SiriAIModelCatalog.Entry selected, Action<string> write)
++        {
++            if (_visionModelCancellation != null) return;
++            var cancellation = _visionModelCancellation = new CancellationTokenSource();
++            int generation = _settingsGeneration;
++            try
++            {
++                if (!CanSelectVisionModel(selected, stage)) throw new NotSupportedException("No compatible visual model adapter.");
++                string root = Path.GetFullPath(_acousticModelsDirectory());
++                string directory = selected.installedDirectory;
++                if (directory == null)
++                {
++                    if (_editorPreview) return; // A preview must never download or pretend installation succeeded.
++                    SetSettingsNotice("Downloading visual model…");
++                    SetSettingsBusy(true, allowClose: true);
++                    directory = await _installVisionModel(root, selected.remote, cancellation.Token);
++                }
++                cancellation.Token.ThrowIfCancellationRequested();
++                if (!_editorPreview)
++                    await Task.Run(() =>
++                    {
++                        var config = MNNImageTaskConfig.Read(directory);
++                        if (config.profile != VisionProfile(stage)) throw new InvalidDataException("The selected model has an incompatible visual profile.");
++                        config.Resolve(directory, true);
++                        cancellation.Token.ThrowIfCancellationRequested();
++                    }, cancellation.Token);
++                cancellation.Token.ThrowIfCancellationRequested();
++                if (this == null || generation != _settingsGeneration || !IsSettingsOpen) return;
++                write(string.Equals(Path.GetDirectoryName(directory), root, StringComparison.Ordinal) ? Path.GetFileName(directory) : directory);
++                ShowSettingsTab(_settingsTab, false);
++            }
++            catch (OperationCanceledException) { }
++            catch (Exception error)
++            {
++                if (this != null && generation == _settingsGeneration && IsSettingsOpen) SetSettingsNotice(error.Message, true);
++            }
++            finally
++            {
++                if (_visionModelCancellation == cancellation) _visionModelCancellation = null;
++                cancellation.Dispose();
++                if (this != null && generation == _settingsGeneration && IsSettingsOpen) SetSettingsBusy(false);
++            }
++        }
++    }
++}
+--- /dev/null
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.VisionModels.cs.meta
+@@ -0,0 +1,11 @@
++fileFormatVersion: 2
++guid: a537e41428d14447899f75c29c9dbdd9
++MonoImporter:
++  externalObjects: {}
++  serializedVersion: 2
++  defaultReferences: []
++  executionOrder: 0
++  icon: {instanceID: 0}
++  userData: 
++  assetBundleName: 
++  assetBundleVariant: 
 --- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.cs
 +++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.Settings.cs
 @@ -394,6 +394,7 @@
@@ -494,6 +1028,15 @@
              else if (index == DesktopTab) { if (!Application.isMobilePlatform) BuildDesktopSettings(); BuildVoiceShortcutSettings(); }
              else if (index == GraphicsTab) BuildGraphicsSettings();
              else if (_settingsDraft.Configuration == null)
+@@ -420,7 +421,7 @@
+ 
+         private async void SaveChatSettings()
+         {
+-            if (_editorPreview || !IsSettingsOpen || _settingsSaving || _acousticModelCancellation != null || !ReadSettingsFields()) return;
++            if (_editorPreview || !IsSettingsOpen || _settingsSaving || _acousticModelCancellation != null || _visionModelCancellation != null || !ReadSettingsFields()) return;
+             int generation = _settingsGeneration;
+             bool committed = false;
+             GameObject savedCanvas = _canvasRoot;
 --- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.cs
 +++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/Chat/SiriAIChatView.cs
 @@ -289,6 +289,7 @@
@@ -512,6 +1055,34 @@
              CloseWorkspaceFiles();
              ResetSetupWizard();
              if (_chat != null) _chat.DeferAutomaticStartup = false;
+--- a/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/UI/SiriAIActionIcon.cs
++++ b/Assets/Samples/SiriAI/Scripts/Runtime/Components/Presentation/UI/SiriAIActionIcon.cs
+@@ -3,7 +3,7 @@
+ 
+ namespace MNN.Samples.SiriAI
+ {
+-    public enum SiriAIActionGlyph { Close, Save, ResetChat, Reload, Conversation, Models, Appearance, Audio, Copy, Earlier, Latest, Later, Transcribe, Expand, Stop, Diagnostics, Orb, Background, Sidebar, Plus, Search, Edit, Archive, Trash, ChevronLeft, ChevronRight, Filter, More, Folder, FolderPlus, Pin, Keyboard, System, Performance, Tasks, Pause, Play, Clock, Check, Alert }
++    public enum SiriAIActionGlyph { Close, Save, ResetChat, Reload, Conversation, Models, Appearance, Audio, Copy, Earlier, Latest, Later, Transcribe, Expand, Stop, Diagnostics, Orb, Background, Sidebar, Plus, Search, Edit, Archive, Trash, ChevronLeft, ChevronRight, Filter, More, Folder, FolderPlus, Pin, Keyboard, System, Performance, Tasks, Pause, Play, Clock, Check, Alert, Eye }
+ 
+     /// <summary>Small outlined action symbols, drawn as scalable geometry without font glyph dependencies.</summary>
+     [AddComponentMenu("")]
+@@ -22,6 +22,16 @@
+             _scale = Mathf.Min(rectTransform.rect.width, rectTransform.rect.height) / 24f;
+             switch (_glyph)
+             {
++                case SiriAIActionGlyph.Eye:
++                    for (int i = 0; i < 24; ++i)
++                    {
++                        float a = i / 24f, b = (i + 1) / 24f;
++                        float x1 = Mathf.Lerp(-10, 10, a), x2 = Mathf.Lerp(-10, 10, b);
++                        float y1 = Mathf.Sin(a * Mathf.PI) * 6, y2 = Mathf.Sin(b * Mathf.PI) * 6;
++                        Line(mesh, x1, y1, x2, y2, false);
++                        Line(mesh, x1, -y1, x2, -y2, false);
++                    }
++                    Arc(mesh, 3.3f, 0, 360); break;
+                 case SiriAIActionGlyph.Pause:
+                     Line(mesh, -4, -7, -4, 7); Line(mesh, 4, -7, 4, 7); break;
+                 case SiriAIActionGlyph.Play:
 --- a/Assets/Samples/SiriAI/Scripts/Runtime/Core/Audio/SiriAIAcousticFrontend.cs
 +++ b/Assets/Samples/SiriAI/Scripts/Runtime/Core/Audio/SiriAIAcousticFrontend.cs
 @@ -11,6 +11,11 @@
@@ -587,11 +1158,66 @@
          public MNNConversationRecording Recording { get; }
 --- a/Assets/Samples/SiriAI/Scripts/Runtime/Core/Presentation/SiriAILocalization.cs
 +++ b/Assets/Samples/SiriAI/Scripts/Runtime/Core/Presentation/SiriAILocalization.cs
-@@ -8,6 +8,41 @@
+@@ -8,6 +8,96 @@
      {
          private static readonly Dictionary<string, string> Chinese = new Dictionary<string, string>
          {
 +            { "Vision", "视觉" },
++            { "Enable visual presence and save to see live detection.", "开启视觉在场感知并保存，即可查看实时检测画面。" },
++            { "Live applied settings. Save changes to update detection.", "画面显示当前生效的检测效果；修改设置后请保存。" },
++            { "Waiting for fresh detection…", "正在等待新的检测结果…" },
++            { "Detection boxes unavailable", "当前模型未提供检测框" },
++            { "No face detected", "未检测到人脸" },
++            { "Faces", "人脸数" },
++            { "Target", "当前目标" },
++            { "Face", "人脸" },
++            { "Ready to interact", "已确认在场 · 可以对话" },
++            { "Interaction not admitted", "尚未允许交互" },
++            { "Confirming presence…", "正在确认在场…" },
++            { "Brief absence · keeping interface", "短暂离开 · 保持界面" },
++            { "Standby", "待机中" },
++            { "Sleeping · watching for return", "休眠中 · 等待返回" },
++
++            { "Camera is off. Enable visual presence and save.", "摄像头已关闭。开启视觉在场感知并保存后会自动启动。" },
++            { "Starting camera and visual models…", "正在启动摄像头并加载视觉模型…" },
++            { "Waiting for camera and first visual observation…", "正在等待摄像头和首次视觉检测结果…" },
++            { "Camera unavailable", "摄像头不可用" },
++            { "Camera permission is required for visual presence. Allow camera access in system settings, then retry.", "视觉在场感知需要摄像头权限。请在系统设置中允许访问后重试。" },
++            { "No camera is connected. Connect a camera, then retry.", "未检测到摄像头，请连接设备后重试。" },
++            { "The selected camera is disconnected. Choose another camera or retry.", "已选摄像头未连接，请选择其他设备或重试。" },
++            { "Camera did not deliver frames. Check device access and retry.", "摄像头未返回画面，请检查设备是否被占用后重试。" },
++
++            { "Camera", "摄像头" },
++            { "Refresh cameras", "刷新摄像头" },
++            { "Retry camera", "重试摄像头" },
++            { "Automatic (prefer front camera)", "自动（优先前置摄像头）" },
++            { "Disconnected", "未连接" },
++            { "Automatic camera quality", "自动优化摄像头配置" },
++            { "Camera resolution", "摄像头分辨率" },
++            { "Camera frame rate", "摄像头采集帧率" },
++            { "Detection frame rate", "检测帧率" },
++            { "Sleep detection frame rate", "休眠检测帧率" },
++            { "Detection image size", "检测图像大小" },
++            { "Camera startup timeout (s)", "摄像头启动超时（秒）" },
++            { "Camera preview", "摄像头预览" },
++            { "Camera permission granted", "摄像头权限已授予" },
++            { "Camera permission required", "需要摄像头权限" },
++            { "Preview only. Camera is not started.", "仅编辑器预览，未开启摄像头。" },
++            { "Visual presence automatically opens the camera after permission is granted. Save to apply camera changes.", "开启视觉在场感知后，授权即可自动开启摄像头。保存后应用摄像头设置。" },
++            { "The automatic choice prefers a front camera; an unavailable saved device is never silently replaced.", "自动优先前置摄像头；指定设备未连接时会提示，不会静默切换。" },
++            { "Requests 1280 × 720 at 30 FPS; analyzes up to 640 pixels at 10 FPS, or 2 FPS while asleep. Actual capture depends on the camera.", "默认请求 1280 × 720、30 帧/秒；检测图像最长边 640 像素、每秒 10 次，休眠时每秒 2 次。实际采集参数由设备协商。" },
++            { "Requested resolution; the device may negotiate another size.", "请求的采集分辨率，设备可能协商为其他大小。" },
++            { "Requested capture FPS.", "请求的摄像头采集帧率。" },
++            { "Maximum inference FPS; busy frames are dropped.", "最大检测频率；推理繁忙时跳过中间帧。" },
++            { "Keep low-frequency detection active to wake when a person returns.", "休眠时保持低频检测，人返回后自动唤醒。" },
++            { "Maximum image edge in pixels, before model preprocessing.", "模型预处理前图像最长边，单位为像素。" },
++            { "Keep the loading interface visible while waiting for camera frames.", "等待摄像头画面时保持加载界面可见。" },
++            { "Show the active camera here. Opening settings never starts capture; enable visual presence and save first.", "显示已运行的摄像头画面。打开设置不会启动采集，请先开启视觉在场感知并保存。" },
++
++            { "Face detection model", "人脸检测模型" },
++            { "Face recognition model", "人脸识别模型" },
++            { "Choose an installed model or download a supported detector.", "选择已安装的模型，或下载支持的人脸检测模型。" },
++            { "Downloading visual model…", "正在下载视觉模型…" },
 +            { "Confirmation time (s)", "在场确认时长（秒）" },
 +            { "Continuous visibility required before interaction starts.", "持续检测到目标达到此时长后才开始交互。" },
 +            { "Brief absence grace (s)", "短暂离开宽限（秒）" },
@@ -631,7 +1257,7 @@
              { "In progress only", "只看进行中" },
 --- /dev/null
 +++ b/Assets/Samples/SiriAI/Scripts/Tests/Editor/Conversation/InteractionSettingsTests.cs
-@@ -0,0 +1,64 @@
+@@ -0,0 +1,71 @@
 +using System;
 +using System.Reflection;
 +using MNN.Unity;
@@ -650,6 +1276,9 @@
 +            {
 +                interaction = new MNNInteractionSettings { referenceSpeaker = true, separateSpeakers = true }
 +            };
++            settings.interaction.camera.deviceName = "preferred camera";
++            settings.interaction.camera.automaticQuality = false;
++            settings.interaction.camera.width = 1920; settings.interaction.camera.height = 1080;
 +            try
 +            {
 +                SiriAIAcousticPreferencesStore.Save(key, settings);
@@ -658,9 +1287,13 @@
 +                Assert.That(restored.interaction.separateSpeakers, Is.True);
 +                Assert.That(restored.interaction.audioVisualSpeech, Is.False);
 +                Assert.That(restored.interaction.visualPresence, Is.False);
++                Assert.That(restored.interaction.camera.deviceName, Is.EqualTo("preferred camera"));
++                Assert.That(restored.interaction.camera.RequestedWidth, Is.EqualTo(1920));
 +                var snapshot = restored.Snapshot();
 +                snapshot.interaction.referenceSpeaker = false;
++                snapshot.interaction.camera.deviceName = "changed";
 +                Assert.That(restored.interaction.referenceSpeaker, Is.True);
++                Assert.That(restored.interaction.camera.deviceName, Is.EqualTo("preferred camera"));
 +            }
 +            finally { PlayerPrefs.DeleteKey(key); }
 +        }
@@ -712,10 +1345,15 @@
 +  assetBundleVariant: 
 --- /dev/null
 +++ b/Assets/Samples/SiriAI/Scripts/Tests/Editor/Conversation/VisionSettingsTests.cs
-@@ -0,0 +1,61 @@
+@@ -0,0 +1,264 @@
 +using System;
 +using System.Collections.Generic;
 +using System.Reflection;
++using System.IO;
++using System.Collections;
++using UnityEngine.TestTools;
++using System.Threading.Tasks;
++using MNN.Unity;
 +using NUnit.Framework;
 +using UnityEngine;
 +using UnityEngine.UI;
@@ -735,6 +1373,202 @@
 +            return null;
 +        }
 +        [Test]
++        public void VisionShowsCameraPreviewDirectlyWithoutAnExtraToggle()
++        {
++            var root = new GameObject("Direct visual feedback");
++            try
++            {
++                root.AddComponent<SiriAIChat>().enabled = false;
++                var view = root.AddComponent<SiriAIChatView>();
++                typeof(SiriAIChatView).GetMethod("InitializeView", Private).Invoke(view, new object[] {true});
++                view.OpenSettings();
++                typeof(SiriAIChatView).GetMethod("ShowSettingsTab", Private).Invoke(view, new object[] {13, true});
++                var content = (RectTransform)typeof(SiriAIChatView).GetField("_settingsContent", Private).GetValue(view);
++                var preview = Active(content, "Camera Preview");
++                Assert.That(preview, Is.Not.Null, "Vision should directly show the live preview surface without another switch.");
++                Assert.That(preview.GetComponentInChildren<RawImage>(), Is.Not.Null);
++                Assert.That(Active(content, "Camera preview"), Is.Null, "A second preview switch hides the requested immediate feedback.");
++            }
++            finally { UnityEngine.Object.DestroyImmediate(root); }
++        }
++
++        [Test]
++        public void PreviewOverlaysUprightTargetAndExpiresStaleEvidence()
++        {
++            var root = new GameObject("Camera overlay feedback");
++            try
++            {
++                root.AddComponent<SiriAIChat>().enabled = false;
++                var view = root.AddComponent<SiriAIChatView>();
++                var type = typeof(SiriAIChatView);
++                type.GetMethod("InitializeView", Private).Invoke(view, new object[] {true});
++                view.OpenSettings();
++                type.GetMethod("ShowSettingsTab", Private).Invoke(view, new object[] {13, true});
++                var constructor = typeof(MNNDetection).GetConstructors(Private)[0];
++                var box = (MNNDetection)constructor.Invoke(new object[] {0, "face", .9f, 160f, 120f, 320f, 240f});
++                var frame = new MNNPresenceDetectionFrame(640, 480, new[] {box}, 0);
++                var gate = new MNNPresenceController();
++                gate.Observe(new MNNPresenceObservation(1, MNNPresenceKind.Face, "target", .9f), 1);
++                var observation = new MNNPresenceObservation(1.4, MNNPresenceKind.Face, "target", .9f, null, frame);
++                var present = gate.Observe(observation, 1.4);
++                var update = type.GetMethod("UpdateCameraOverlay", Private);
++                update.Invoke(view, new object[] {observation, present, 1.4, true});
++                var surface = (RectTransform)type.GetField("_cameraPreviewSurface", Private).GetValue(view);
++                var outline = surface.Find("Detection Box") as RectTransform;
++                Assert.That(outline.gameObject.activeSelf, Is.True);
++                Assert.That(outline.anchorMin, Is.EqualTo(new Vector2(.25f, .25f)));
++                Assert.That(outline.anchorMax, Is.EqualTo(new Vector2(.75f, .75f)));
++                var status = (Text)type.GetField("_cameraPresenceStatus", Private).GetValue(view);
++                StringAssert.Contains("Ready to interact", status.text);
++                StringAssert.Contains("Target", outline.GetComponentInChildren<Text>().text);
++                Assert.That(outline.GetComponentInChildren<Image>().color.g, Is.EqualTo(1));
++                type.GetMethod("LayoutCameraPreview", Private).Invoke(view, new object[] {640, 480, 90, true});
++                var aspect = (AspectRatioFitter)type.GetField("_cameraSettingsAspect", Private).GetValue(view);
++                Assert.That(aspect.aspectRatio, Is.EqualTo(.75f));
++                var preview = (RawImage)type.GetField("_cameraSettingsPreview", Private).GetValue(view);
++                Assert.That(preview.uvRect, Is.EqualTo(new Rect(0, 1, 1, -1)));
++                update.Invoke(view, new object[] {observation, gate.Tick(1.5), 2.2, true});
++                Assert.That(outline.gameObject.activeSelf, Is.False, "Do not draw stale boxes over live video.");
++                StringAssert.Contains("Waiting for fresh detection", status.text);
++                var absent = MNNPresenceObservation.Absent(2.3, new MNNPresenceDetectionFrame(640, 480, new MNNDetection[0]));
++                update.Invoke(view, new object[] {absent, gate.Observe(absent, 2.3), 2.3, true});
++                StringAssert.Contains("No face detected", status.text);
++                update.Invoke(view, new object[] {null, gate.Tick(18), 18d, false});
++                Assert.That(outline.gameObject.activeSelf, Is.False);
++            }
++            finally { UnityEngine.Object.DestroyImmediate(root); }
++        }
++
++        [Test]
++        public void VisionOffersCameraDeviceQualityTimingAndPreviewSettings()
++        {
++            var root = new GameObject("Visual camera settings");
++            try
++            {
++                root.AddComponent<SiriAIChat>().enabled = false;
++                var view = root.AddComponent<SiriAIChatView>();
++                var type = typeof(SiriAIChatView);
++                type.GetMethod("InitializeView", Private).Invoke(view, new object[] {true});
++                view.OpenSettings();
++                type.GetMethod("ShowSettingsTab", Private).Invoke(view, new object[] {13, true});
++                var content = (RectTransform)type.GetField("_settingsContent", Private).GetValue(view);
++                foreach (string label in new[] { "Camera", "Automatic camera quality", "Camera Preview", "Refresh cameras" })
++                    Assert.That(Active(content, label), Is.Not.Null, label);
++                Active(content, "Automatic camera quality").GetComponentInChildren<Button>().onClick.Invoke();
++                foreach (string label in new[] { "Camera resolution", "Camera frame rate", "Detection frame rate", "Sleep detection frame rate", "Detection image size", "Camera startup timeout (s)" })
++                    Assert.That(Active(content, label), Is.Not.Null, label);
++            }
++            finally { UnityEngine.Object.DestroyImmediate(root); }
++        }
++
++        private sealed class OwnedVisualSource : IMNNPresenceSource, IDisposable
++        {
++            public bool Disposed;
++            public void Dispose() => Disposed = true;
++            public void Reset() { }
++            public MNNPresenceObservation Process(MNNRgbImage image, double capturedAt, System.Threading.CancellationToken token)
++                => MNNPresenceObservation.Absent(capturedAt);
++        }
++
++        [UnityTest]
++        public IEnumerator StoppingConversationReleasesOwnedVisualProvider()
++        {
++            var root = new GameObject("Visual provider session ownership");
++            try
++            {
++                var chat = root.AddComponent<SiriAIChat>(); chat.enabled = false;
++                // OnDisable has already stopped the empty fixture. Begin a new owned session state.
++                typeof(SiriAIChat).GetField("_stopTask", Private).SetValue(chat, null);
++                var source = new OwnedVisualSource();
++                typeof(SiriAIChat).GetField("_presenceSource", Private).SetValue(chat, source);
++                var stop = chat.StopConversationAsync();
++                while (!stop.IsCompleted) yield return null;
++                Assert.That(stop.IsFaulted, Is.False);
++                Assert.That(source.Disposed, Is.True, "Stopping a conversation must release its owned visual provider.");
++            }
++            finally { UnityEngine.Object.DestroyImmediate(root); }
++        }
++
++        [Test]
++        public void PresenceLoadingKeepsApplicationVisibleWithoutAdmittingSpeech()
++        {
++            var root = new GameObject("Presence loading presentation");
++            try
++            {
++                var chat = root.AddComponent<SiriAIChat>(); chat.enabled = false;
++                var view = root.AddComponent<SiriAIChatView>();
++                var type = typeof(SiriAIChatView);
++                type.GetMethod("InitializeView", Private).Invoke(view, new object[] {true});
++                var interaction = root.AddComponent<MNNInteractionComponent>();
++                interaction.Configure(new MNNInteractionSettings { visualPresence = true });
++                chat.ConfigureInteraction(interaction);
++                type.GetMethod("TickInteractionPresentation", Private).Invoke(view, null);
++                var canvas = (CanvasGroup)type.GetField("_presenceCanvas", Private).GetValue(view);
++                for (int i = 0; i < 100; ++i)
++                    typeof(MNNPresenceComponent).GetMethod("Update", Private).Invoke(interaction.Presence, null);
++                type.GetMethod("TickInteractionPresentation", Private).Invoke(view, null);
++                Assert.That(canvas.alpha, Is.EqualTo(1), "Loading UI must stay visible before camera/model observations are ready.");
++                Assert.That(canvas.interactable, Is.True);
++                Assert.That(interaction.CanStartInteraction, Is.False, "Visibility while loading must not admit unverified audio.");
++            }
++            finally { UnityEngine.Object.DestroyImmediate(root); }
++        }
++
++        [UnityTest]
++        public IEnumerator DetectionUsesSharedPicker() => CheckVisualPicker("Face detection model", 20, MNNImageTaskProfile.Scrfd500M, "det_500m.mnn");
++        [UnityTest]
++        public IEnumerator RecognitionUsesSharedPicker() => CheckVisualPicker("Face recognition model", 21, MNNImageTaskProfile.MobileFaceNet, "w600k_mbf.mnn");
++        private IEnumerator CheckVisualPicker(string label, int stage, MNNImageTaskProfile profile, string graph)
++        {
++            var root = new GameObject("Visual model picker");
++            string directory = Path.GetFullPath(Path.Combine(Application.dataPath, "../TestArtifacts~/VisionPickerTests/" + Guid.NewGuid().ToString("N")));
++            try
++            {
++                string model = Path.Combine(directory, "local-visual-model");
++                Directory.CreateDirectory(model);
++                File.WriteAllText(Path.Combine(model, MNNImageTaskConfig.FileName), JsonUtility.ToJson(new MNNImageTaskConfig { profile = profile }));
++                File.WriteAllBytes(Path.Combine(model, graph), new byte[] {1}); // File-presence UI fixture; not inference validation.
++                root.AddComponent<SiriAIChat>().enabled = false;
++                var view = root.AddComponent<SiriAIChatView>();
++                var type = typeof(SiriAIChatView);
++                type.GetMethod("InitializeView", Private).Invoke(view, new object[] {true});
++                type.GetField("_acousticModelsDirectory", Private).SetValue(view, (Func<string>)(() => directory));
++                view.TickEditorPreview(new Rect(0, 0, 844, 800), 1);
++                view.OpenSettings();
++                type.GetMethod("ShowSettingsTab", Private).Invoke(view, new object[] {13, true});
++                var content = (RectTransform)type.GetField("_settingsContent", Private).GetValue(view);
++                var row = Active(content, label);
++                Assert.That(row, Is.Not.Null, "Visual models must use the existing model picker even when detection is off.");
++                Assert.That(row.GetComponentInChildren<InputField>(), Is.Null);
++                row.GetComponentInChildren<Button>().onClick.Invoke();
++                Assert.That((bool)type.GetField("_settingsOptionsCatalog", Private).GetValue(view), Is.True);
++                Assert.That((int)type.GetField("_modelPickerStage", Private).GetValue(view), Is.EqualTo(stage));
++                var search = (InputField)type.GetField("_settingsSearch", Private).GetValue(view);
++                search.text = "local-visual-model";
++                var choices = ((RectTransform)type.GetField("_settingsOptionsContent", Private).GetValue(view)).GetComponentsInChildren<Button>();
++                Assert.That(choices.Length, Is.EqualTo(1));
++                choices[0].onClick.Invoke();
++                var draft = (SiriAISettingsDraft)type.GetProperty("SettingsDraft", Private).GetValue(view);
++                Assert.That(stage == 20 ? draft.Acoustics.interaction.detectorDirectory : draft.Acoustics.interaction.recognizerDirectory, Is.EqualTo("local-visual-model"), ((Text)type.GetField("_settingsNotice", Private).GetValue(view)).text);
++                Assert.That(draft.Acoustics.interaction.visualPresence, Is.False, "Choosing a model must not enable the camera.");
++                // Real selection must reject the deliberately non-publisher fixture graph.
++                type.GetField("_editorPreview", Private).SetValue(view, false);
++                bool acceptedInvalidGraph = false;
++                var selection = (Task)type.GetMethod("SelectVisionModelAsync", Private).Invoke(view, new object[] {
++                    stage, new SiriAIModelCatalog.Entry { installedDirectory = model }, (Action<string>)(_ => acceptedInvalidGraph = true) });
++                while (!selection.IsCompleted) yield return null;
++                Assert.That(selection.IsFaulted, Is.False);
++                type.GetField("_editorPreview", Private).SetValue(view, true);
++                Assert.That(acceptedInvalidGraph, Is.False, "The picker may hint file presence but a real selection must verify publisher SHA.");
++
++                type.GetMethod("ShowSettingsTab", Private).Invoke(view, new object[] {3, true});
++                type.GetMethod("ShowSettingsTab", Private).Invoke(view, new object[] {13, true});
++                Assert.That(stage == 20 ? draft.Acoustics.interaction.detectorDirectory : draft.Acoustics.interaction.recognizerDirectory, Is.EqualTo("local-visual-model"), ((Text)type.GetField("_settingsNotice", Private).GetValue(view)).text);
++            }
++            finally { UnityEngine.Object.DestroyImmediate(root); if (Directory.Exists(directory)) Directory.Delete(directory, true); }
++        }
++
++        [Test]
 +        public void VisionHasDedicatedNavigationAndDoesNotDuplicateAudioControls()
 +        {
 +            var root = new GameObject("Vision settings navigation");
@@ -749,6 +1583,8 @@
 +                var ids = (List<int>)type.GetField("_settingsTabIds", Private).GetValue(view);
 +                int vision = tabs.FindIndex(button => button.name == "Vision");
 +                Assert.That(vision, Is.GreaterThanOrEqualTo(0), "Vision needs its own visible settings category.");
++                var icon = tabs[vision].GetComponentInChildren<SiriAIActionIcon>();
++                Assert.That(icon.Glyph.ToString(), Is.EqualTo("Eye"));
 +                tabs[vision].onClick.Invoke();
 +                var content = (RectTransform)type.GetField("_settingsContent", Private).GetValue(view);
 +                foreach (string label in new[] { "Visual presence", "Recognized identities only", "Image context" })
@@ -756,7 +1592,7 @@
 +                Assert.That(Active(content, "Reference speaker extraction"), Is.Null);
 +                Active(content, "Visual presence").GetComponentInChildren<Button>().onClick.Invoke();
 +                Assert.That(Active(content, "Sleep display"), Is.Not.Null);
-+                Assert.That(Active(content, "Presence model directory"), Is.Not.Null);
++                Assert.That(Active(content, "Face detection model"), Is.Not.Null);
 +                var draft = (SiriAISettingsDraft)type.GetProperty("SettingsDraft", Private).GetValue(view);
 +                Assert.That(draft.Acoustics.interaction.visualPresence, Is.True);
 +                Active(content, "Confirmation time (s)").GetComponentInChildren<InputField>().text = "1.2";

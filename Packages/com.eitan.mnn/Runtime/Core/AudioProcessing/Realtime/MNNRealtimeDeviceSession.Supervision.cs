@@ -17,8 +17,12 @@ namespace MNN.Unity
                 { _nextSupervision = _clock.Seconds + .02; _binding.Supervise(); }
                 ApplyCaptureGate();
                 var state = _binding.ReadState();
+                if (_binding.MicrophoneFault != null)
+                    MicrophoneFault = new MNNMicrophoneUnavailableException("Microphone capture failed.", _binding.MicrophoneFault);
+                if (state.Active && state.InputActive && !state.Capturing && !state.CaptureStarting && Fault == null)
+                    MicrophoneFault = new MNNMicrophoneUnavailableException("Microphone recording stopped.", null);
                 string failure = GetRouteFailure(state);
-                if (failure != null || Fault != null) throw Fault ?? new InvalidOperationException("Audio route: " + failure);
+                if (failure != null || Fault != null) throw Fault ?? MicrophoneFault ?? new InvalidOperationException("Audio route: " + failure);
                 _output.DrainReceipts(256);
                 double tail = state.PresentationTailMilliseconds;
                 if (double.IsNaN(tail) || double.IsInfinity(tail) || tail < 0 || tail > 60000)
@@ -122,7 +126,7 @@ namespace MNN.Unity
                 throw new InvalidOperationException("Await successful CloseAsync before resetting audio resources.");
             _binding.ResetForRetry();
             _openingFinished = null;
-            _output = null; _echo = null; _echoReleased = false; _fault = null; _presentedThrough = 0; _restartDeadline = null; _presentationTailMilliseconds = 0; _nextSupervision = 0;
+            _output = null; _echo = null; _echoReleased = false; _fault = null; MicrophoneFault = null; _presentedThrough = 0; _restartDeadline = null; _presentationTailMilliseconds = 0; _nextSupervision = 0;
             BackendEchoHealth.Reset(); Volatile.Write(ref _state, Fresh);
         }
     }

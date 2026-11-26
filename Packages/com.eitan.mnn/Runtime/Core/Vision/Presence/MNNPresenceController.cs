@@ -9,6 +9,7 @@ namespace MNN.Unity
     {
         private readonly MNNPresenceOptions _options;
         private readonly HashSet<string> _allowed;
+        private readonly HashSet<string> _blocked;
         private double _now, _lastObservation = double.NegativeInfinity;
         private double _lastSeen = double.NegativeInfinity, _candidateSince, _confirmedAt = double.PositiveInfinity;
         private string _track, _identity;
@@ -16,9 +17,13 @@ namespace MNN.Unity
         public MNNPresenceSnapshot Current { get; private set; }
 
         public MNNPresenceController(MNNPresenceOptions options = null, IEnumerable<string> allowedIdentities = null)
+            : this(options, allowedIdentities, null) { }
+
+        public MNNPresenceController(MNNPresenceOptions options, IEnumerable<string> allowedIdentities, IEnumerable<string> blockedIdentities)
         {
             _options = options ?? new MNNPresenceOptions();
             _allowed = allowedIdentities == null ? null : new HashSet<string>(allowedIdentities, StringComparer.Ordinal);
+            _blocked = blockedIdentities == null ? null : new HashSet<string>(blockedIdentities, StringComparer.Ordinal);
             Current = new MNNPresenceSnapshot(MNNPresenceState.Sleeping, null, false, false, 0);
         }
 
@@ -80,6 +85,7 @@ namespace MNN.Unity
         private bool Accept(MNNPresenceObservation observation) =>
             observation.Kind != MNNPresenceKind.None && (!_options.RequireFace || observation.Kind == MNNPresenceKind.Face) &&
             observation.Confidence >= _options.MinimumConfidence &&
+            (_blocked == null || observation.Identity == null || !_blocked.Contains(observation.Identity)) &&
             (_allowed == null || observation.Identity != null && _allowed.Contains(observation.Identity));
 
         private void ValidateNow(double now)

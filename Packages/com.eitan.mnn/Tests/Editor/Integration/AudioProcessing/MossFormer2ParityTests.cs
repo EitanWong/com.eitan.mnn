@@ -7,6 +7,27 @@ namespace MNN.Unity.Tests
 {
     public sealed class MossFormer2ParityTests
     {
+        [Test, Explicit("Requires installed MossFormer2 and Metal; compares complete GPU/CPU outputs across lengths and instances.")]
+        public void InitializedCacheAndAlternatingGpuLengthsPreserveCpuWaveforms()
+        {
+            MNNRuntime.Initialize();
+            for (int instance = 0; instance < 2; ++instance)
+            using (var cpu = MNNMossFormer2Separation.Load(DirectoryPath, 2, MNNBackendType.CPU))
+            using (var gpu = MNNMossFormer2Separation.Load(DirectoryPath, 2, MNNBackendType.Metal))
+            {
+                foreach (int length in new[] { 16000, 32000, 16000 })
+                {
+                    var input = new float[length];
+                    for (int i = 0; i < length; ++i)
+                        input[i] = .2f * (float)Math.Sin(i * .073) + .06f * (float)Math.Sin(i * .127);
+                    var expected = cpu.Separate(input);
+                    var actual = gpu.Separate(input);
+                    Check(actual.Speaker0, expected.Speaker0);
+                    Check(actual.Speaker1, expected.Speaker1);
+                }
+            }
+        }
+
         private static string DirectoryPath => Path.GetFullPath(Path.Combine("Assets", "StreamingAssets", "MNN", "Models", "MossFormer2-SS-16K-MNN"));
 
         [TestCase("short", MNNBackendType.Auto), TestCase("short", MNNBackendType.CPU), TestCase("long", MNNBackendType.CPU), TestCase("short", MNNBackendType.Metal), TestCase("long", MNNBackendType.Metal)]

@@ -13,6 +13,8 @@ namespace MNN.Unity
         private static readonly Dictionary<string, string> DefaultVoices = new Dictionary<string, string>
             { { "zh", "hojo_zh_f_01" }, { "en", "hojo_en_m_02" } };
         internal static string[] SupportedLanguages => DefaultVoices.Keys.ToArray();
+        /// <summary>Prepare numeric notation for speech without changing the displayed reply.</summary>
+        public static string NormalizeText(string text, string language = null) => text;
         private readonly object _gate = new object();
         private readonly MNNGenerationGraph _prefill, _decode, _fine, _decoder;
         private readonly MNNHojoTokenizer _tokenizer;

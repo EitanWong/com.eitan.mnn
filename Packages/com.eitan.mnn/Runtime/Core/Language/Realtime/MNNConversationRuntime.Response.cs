@@ -10,6 +10,8 @@ namespace MNN.Unity
     {
         protected async Task RespondAsync(string text, float[] audio, CancellationToken requestToken, MNNConversationTelemetry.Trace trace, int realtimeRevision, bool voiceValidated, bool audioPrepared, int exitRevision)
         {
+            _memoryUser = _memoryAssistant = null;
+            _recall = null;
             Task speechTask = null;
             Task speechTextTask = null;
             MNNConversationSpeechTextBuffer speechText = null;
@@ -25,6 +27,7 @@ namespace MNN.Unity
                 var token = deadline.Token;
                 try
                 {
+                    await JoinMemorySummaryAsync().ConfigureAwait(false);
                     await Volatile.Read(ref _recovery).ConfigureAwait(false);
                     token.ThrowIfCancellationRequested();
                     if (_context.Session.State != MNNRealtimeSessionState.Running) return;
@@ -208,6 +211,7 @@ namespace MNN.Unity
                     }
                     if (failure != null || responseAbandoned || requestToken.IsCancellationRequested) trace.Failed = true;
                     if (trace.SpeechFinishedAt == 0 && trace.FirstAudioAt > 0) trace.SpeechFinishedAt = System.Diagnostics.Stopwatch.GetTimestamp();
+                    if (!trace.Failed && _eventReply == null) RememberCompletedTurn();
                     if (trace.Failed) TurnTelemetry.Complete(trace);
                     _eventReply?.Complete(!trace.Failed && (trace.FirstTokenAt > 0 || trace.FirstAudioAt > 0));
                 }
@@ -216,11 +220,13 @@ namespace MNN.Unity
         protected async Task<bool> AcceptUserInputAsync(string text, float[] audio, bool voiceValidated,
             CancellationToken token, MNNConversationTelemetry.Trace trace, bool audioPrepared, int exitRevision)
         {
+            bool voiceInput = audio != null;
             if (audio != null && !audioPrepared)
             {
                 audio = await _context.PrepareVoiceAsync(audio, token).ConfigureAwait(false);
                 if (audio == null) { _context.Session.CompleteResponse(_response); return false; }
             }
+            float[] identityAudio = audio;
             if (audio != null && _config.filterVoiceInput && !voiceValidated)
             {
                 _context.TryPublishStage(_response, MNNConversationStage.Recognizing);
@@ -239,6 +245,8 @@ namespace MNN.Unity
             }
             if (audio != null && _config.endRealtimeOnExitIntent && exitRevision >= 0 && string.IsNullOrWhiteSpace(text))
                 text = await TranscribePreparedAsync(audio, token).ConfigureAwait(false);
+            if (voiceInput && LongTermMemory != null && string.IsNullOrWhiteSpace(text) && HasAsr)
+                text = await TranscribePreparedAsync(identityAudio, token).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
             if (audio == null && string.IsNullOrWhiteSpace(text)) { _context.Session.CompleteResponse(_response); return false; }
             _context.TryPublishUserText(text ?? "[Voice message]");
@@ -252,6 +260,8 @@ namespace MNN.Unity
                 return false;
             }
             var userMessage = audio == null ? new MNNOpenAIMessage(MNNChatRole.User, text) : new MNNOpenAIMessage(audio, 16000);
+            RecallPerson(voiceInput, identityAudio);
+            _memoryUser = text;
             Memory.AddUser(userMessage, text);
             return true;
         }
@@ -266,6 +276,8 @@ namespace MNN.Unity
                     languages != null && languages.Count > 0 ? languages : _config.SpeechLanguages);
             }
             var history = new List<MNNOpenAIMessage>(Memory.Messages.Count + 2) { new MNNOpenAIMessage(MNNChatRole.System, instructions) };
+            if (_recall != null && _recall.Context.Length > 0)
+                history.Add(new MNNOpenAIMessage(MNNChatRole.System, _recall.Context));
             history.AddRange(Memory.Messages);
             return history;
         }
@@ -324,6 +336,7 @@ namespace MNN.Unity
                 }, token).ConfigureAwait(false);
             }
             finally { _modelGate.Release(); }
+            _memoryAssistant = display.ToString();
             Memory.RememberAssistant(display.ToString());
             var activeTrace = _activeTrace;
             if (activeTrace != null)

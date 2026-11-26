@@ -22,7 +22,8 @@ namespace MNN.Unity
             if (config.sample_rate != SampleRate || config.speakers != 2 || config.input != "inputs" || config.outputs == null || config.outputs.Length != 2)
                 throw new InvalidDataException("Unsupported MossFormer2 separation graph contract.");
             _graph = new MNNGenerationGraph(Path.Combine(directory, MNNMossFormer2Model.Graph), threads, backendType: backend,
-                precisionMode: MNNPrecisionMode.High);
+                precisionMode: MNNPrecisionMode.High, gpuTuningMode: MNNGpuTuningMode.None,
+                recreateGpuSessionOnShapeChange: true);
         }
 
         public static MNNMossFormer2Separation Load(string directory, int threadCount = 2, MNNBackendType backendType = MNNBackendType.Auto)

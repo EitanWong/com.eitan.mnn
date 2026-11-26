@@ -15,9 +15,11 @@ namespace MNN.Unity
         public bool Discontinuity { get; }
         /// <summary>Enqueue time in current-process Stopwatch ticks, including when expiration is disabled.</summary>
         public long EnqueuedMonotonicTicks { get; }
+        /// <summary>Estimated first-sample capture time in Stopwatch ticks; zero means unavailable.</summary>
+        public long CaptureStartedAtTicks { get; }
 
         internal MNNRealtimeModelInputInfo(MNNRealtimeVadUpdate vad, long sequence, bool discontinuity,
-            long enqueuedMonotonicTicks)
+            long enqueuedMonotonicTicks, long captureStartedAtTicks = 0)
         {
             StartSample = vad.StartSample;
             Sequence = sequence;
@@ -27,10 +29,11 @@ namespace MNN.Unity
             SpeechEnded = vad.SpeechEnded;
             Discontinuity = discontinuity;
             EnqueuedMonotonicTicks = enqueuedMonotonicTicks;
+            CaptureStartedAtTicks = captureStartedAtTicks;
         }
 
         internal MNNRealtimeModelInputInfo WithGap() => new MNNRealtimeModelInputInfo(
             new MNNRealtimeVadUpdate(StartSample, SpeechProbability, IsSpeechActive, SpeechStarted, SpeechEnded),
-            Sequence, true, EnqueuedMonotonicTicks);
+            Sequence, true, EnqueuedMonotonicTicks, CaptureStartedAtTicks);
     }
 }

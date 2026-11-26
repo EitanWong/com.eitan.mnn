@@ -21,6 +21,7 @@ namespace MNN.Unity
         public override MNNPlaybackWaveform Waveform => _filter?.Waveform;
         public override bool SpeechMayBeAudible => _filter?.MayBeAudible == true;
         public override Exception Fault => _microphone?.Fault ?? _playback?.Fault;
+        public override Exception MicrophoneFault => _microphone?.Fault;
         public override float? SpeechVolume => _source != null ? _source.volume : (float?)null;
         public override int ReferenceBlockFrames { get { AudioSettings.GetDSPBufferSize(out int frames, out _); return frames * 2; } }
         public MNNUnityAudioDeviceBinding(MNNUnityMicrophoneCapture microphone, MNNRealtimeAudioDevice playback, Func<bool> active = null)

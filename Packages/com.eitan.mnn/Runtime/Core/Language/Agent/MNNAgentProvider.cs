@@ -8,7 +8,7 @@ using MNN.Unity;
 namespace MNN.Unity
 {
     /// <summary>One serialized language stage. Owns local/cloud providers and optional transport; tools and policy delegates are borrowed. The caller serializes requests and waits for completion before disposal.</summary>
-    public sealed partial class MNNAgentProvider : IMNNConversationVoiceIntentProvider, IMNNConversationProviderDiagnostics, IMNNConversationResponseProvider, IMNNConversationEventProvider, IMNNConversationTextAssistanceProvider
+    public sealed partial class MNNAgentProvider : IMNNConversationVoiceIntentProvider, IMNNConversationProviderDiagnostics, IMNNConversationResponseProvider, IMNNConversationEventProvider, IMNNConversationTextAssistanceProvider, IMNNConversationMemorySummaryProvider
     {
         private readonly IMNNConversationTextProvider _local;
         private readonly MNNAgentOptions _config;
@@ -59,6 +59,14 @@ namespace MNN.Unity
             // Auxiliary typing stays on the prepared local model; never plan tools or acquire cloud.
             return _local is IMNNConversationTextAssistanceProvider assistance
                 ? assistance.GenerateAssistanceAsync(task, prompt, delta, token)
+                : _local.GenerateAsync(prompt, null, 16000, delta, token);
+        }
+
+        public Task GenerateMemorySummaryAsync(IReadOnlyList<MNNOpenAIMessage> prompt, Func<string, Task> delta, CancellationToken token)
+        {
+            RequireActive(); token.ThrowIfCancellationRequested();
+            return _local is IMNNConversationMemorySummaryProvider summary
+                ? summary.GenerateMemorySummaryAsync(prompt, delta, token)
                 : _local.GenerateAsync(prompt, null, 16000, delta, token);
         }
 
