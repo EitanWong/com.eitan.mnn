@@ -12,9 +12,11 @@ namespace MNN.Unity.Tests
         private const int Count = 16000;
         private static readonly CancellationToken Token = CancellationToken.None;
 
-        [Test]
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(4)]
         [Category("Integration")]
-        public void InstalledVisualTargetModelsFeedRecognizableSpeechToAsr()
+        public void InstalledVisualTargetModelsFeedRecognizableSpeechToAsr(int targetThreads)
         {
             string directory = Environment.GetEnvironmentVariable("SIRIAI_TEST_MODELS");
             string fixture = Environment.GetEnvironmentVariable("SIRIAI_TEST_TARGET_FIXTURE");
@@ -39,14 +41,26 @@ namespace MNN.Unity.Tests
             }
             Assert.True(started && ended, "The installed VAD must signal both ends of the recording.");
             using var target = MNNTargetSpeechSession.Load(directory,
-                new MNNInteractionSettings { visualPresence = true, audioVisualSpeech = true }, new MNNAcousticSettings());
+                new MNNInteractionSettings { visualPresence = true, audioVisualSpeech = true, targetThreadCount = targetThreads },
+                new MNNAcousticSettings());
             const double origin = 10;
             string track = ReplayCamera(directory, fixture, target.VisualFrames, origin, firstFrame, frameCount);
-            var output = target.PrepareVoiceAsync(speech, (long)((origin + firstFrame / 25.0) * Stopwatch.Frequency),
-                track, Token).GetAwaiter().GetResult();
+            long captureStart = (long)((origin + firstFrame / 25.0) * Stopwatch.Frequency);
+            var output = target.PrepareVoiceAsync(speech, captureStart, track, Token).GetAwaiter().GetResult();
             TestContext.WriteLine("VAD started=" + started + "; ended=" + ended + "; track=" + track + "; " + target.Diagnostics);
             Assert.NotNull(output);
             Assert.AreEqual(speech.Length, output.Length, "The extractor must preserve the sample clock.");
+            var warmTimes = new double[5];
+            for (int i = 0; i < warmTimes.Length; ++i)
+            {
+                long startedAt = Stopwatch.GetTimestamp();
+                // A new PCM timestamp bypasses turn-window reuse while staying aligned to these crops.
+                var replay = target.PrepareVoiceAsync(speech, captureStart + i + 1, track, Token).GetAwaiter().GetResult();
+                warmTimes[i] = (Stopwatch.GetTimestamp() - startedAt) * 1000.0 / Stopwatch.Frequency;
+                CollectionAssert.AreEqual(output, replay);
+            }
+            Array.Sort(warmTimes);
+            TestContext.WriteLine($"Target extraction threads={targetThreads}; median_ms={warmTimes[2]:F3}; max_ms={warmTimes[4]:F3}");
             using var turn = MNNSmartTurn.Load(Path.Combine(directory, "SmartTurn-v3.2-MNN"), 2);
             TestContext.WriteLine("Smart Turn probability: " + turn.Predict(output, 16000).CompletionProbability);
             using var asr = MNNSpeechRecognizer.Load(Path.Combine(directory, "wo105090--SenseVoiceSmall-MNN"), 2, MNNBackendType.Auto);

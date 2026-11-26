@@ -99,7 +99,7 @@ namespace MNN.Unity
                 Array.Clear(imaginary, 0, imaginary.Length);
                 for (int n = 0; n < 400; ++n)
                     real[n] = ((window[n] - mean) - .97 * (window[Math.Max(0, n - 1)] - mean)) * (fsmn ? HammingWindow[n] : Window[n]);
-                MNNSpeechDsp.Fft(real, imaginary, false);
+                MNNFftPlan.TransformSpeechFrame(real, imaginary);
                 for (int m = 0; m < 80; ++m)
                 {
                     var filter = (speaker || fsmn ? SpeakerFilters : Filters)[m];

@@ -69,51 +69,60 @@ namespace MNN.Unity
             int inputFrames = samples.Length < 400 ? 0 : (samples.Length - 400) / 160 + 1;
             if (inputFrames < 7) throw new ArgumentException("SenseVoice requires at least 85 ms of audio.", nameof(samples));
             frames = centerLfr ? (inputFrames + 5) / 6 : (inputFrames - 7) / 6 + 1;
-            var output = new float[checked(inputFrames * 80)];
+            var history = new float[7 * 80];
+            var stacked = new float[checked(frames * 560)];
             var real = new double[512];
             var imaginary = new double[512];
             var window = new double[400];
-            for (int f = 0; f < inputFrames; ++f)
-            {
-                if ((f & 31) == 0) token.ThrowIfCancellationRequested();
-                double mean = 0;
-                for (int n = 0; n < 400; ++n)
-                {
-                    int p = f * 160 + n;
-                    window[n] = samples[p] * 32768.0;
-                    mean += window[n];
-                }
-                mean /= 400;
-                Array.Clear(real, 0, real.Length);
-                Array.Clear(imaginary, 0, imaginary.Length);
-                for (int n = 0; n < 400; ++n)
-                    real[n] = ((window[n] - mean) - .97 * (window[Math.Max(0, n - 1)] - mean)) * Window[n];
-                MNNSpeechDsp.Fft(real, imaginary, false);
-                for (int m = 0; m < 80; ++m)
-                {
-                    var filter = Filters[m];
-                    double sum = 0;
-                    for (int j = 0; j < filter.Weights.Length; ++j)
-                    {
-                        int k = filter.Start + j;
-                        sum += (real[k] * real[k] + imaginary[k] * imaginary[k]) * filter.Weights[j];
-                    }
-                    output[f * 80 + m] = (float)Math.Log(Math.Max(1.1920928955078125e-7, sum));
-                }
-            }
-            var stacked = new float[checked(frames * 560)];
+            int next = 0;
             for (int f = 0; f < frames; ++f)
             {
                 if ((f & 31) == 0) token.ThrowIfCancellationRequested();
+                int first = f * 6 - (centerLfr ? 3 : 0);
+                int last = Math.Min(inputFrames - 1, first + 6);
+                while (next <= last)
+                {
+                    if ((next & 31) == 0) token.ThrowIfCancellationRequested();
+                    ExtractFrame(samples, next * 160, real, imaginary, window, history, next % 7 * 80);
+                    ++next;
+                }
                 for (int windowFrame = 0; windowFrame < 7; ++windowFrame)
                 {
-                    int source = Math.Max(0, Math.Min(inputFrames - 1, f * 6 + windowFrame - (centerLfr ? 3 : 0))) * 80;
+                    int source = Math.Max(0, Math.Min(last, first + windowFrame)) % 7 * 80;
                     int destination = f * 560 + windowFrame * 80;
                     for (int m = 0; m < 80; ++m)
-                        stacked[destination + m] = (output[source + m] + NegativeMean[m]) * InverseDeviation[m];
+                        stacked[destination + m] = (history[source + m] + NegativeMean[m]) * InverseDeviation[m];
                 }
             }
             return stacked;
+        }
+
+        private static void ExtractFrame(float[] samples, int offset, double[] real, double[] imaginary,
+            double[] window, float[] history, int destination)
+        {
+            double mean = 0;
+            for (int n = 0; n < window.Length; ++n)
+            {
+                window[n] = samples[offset + n] * 32768.0;
+                mean += window[n];
+            }
+            mean /= window.Length;
+            Array.Clear(real, window.Length, real.Length - window.Length);
+            Array.Clear(imaginary, 0, imaginary.Length);
+            for (int n = 0; n < window.Length; ++n)
+                real[n] = ((window[n] - mean) - .97 * (window[Math.Max(0, n - 1)] - mean)) * Window[n];
+            MNNFftPlan.TransformSpeechFrame(real, imaginary);
+            for (int m = 0; m < Filters.Length; ++m)
+            {
+                var filter = Filters[m];
+                double sum = 0;
+                for (int j = 0; j < filter.Weights.Length; ++j)
+                {
+                    int k = filter.Start + j;
+                    sum += (real[k] * real[k] + imaginary[k] * imaginary[k]) * filter.Weights[j];
+                }
+                history[destination + m] = (float)Math.Log(Math.Max(1.1920928955078125e-7, sum));
+            }
         }
     }
 }

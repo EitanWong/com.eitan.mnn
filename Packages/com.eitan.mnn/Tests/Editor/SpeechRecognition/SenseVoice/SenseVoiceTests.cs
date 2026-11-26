@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using MNN.Unity.Editor;
@@ -8,6 +9,31 @@ namespace MNN.Unity.Tests
 {
     public class SenseVoiceTests
     {
+        [TestCase(true)]
+        [TestCase(false)]
+        public void MeasureEightSecondFeatureExtraction(bool senseVoice)
+        {
+            var samples = new float[8 * 16000];
+            for (int i = 0; i < samples.Length; ++i)
+                samples[i] = (i % 29 - 14) / 100f + (i % 7) / 20f;
+            Func<float[]> extract = senseVoice
+                ? () => MNNSenseVoiceFeatures.Extract(samples, out _, default)
+                : () => MNNKaldiFeatures.Extract(samples, out _, default);
+            var reference = extract();
+            Assert.That(reference.Length, Is.EqualTo(senseVoice ? 133 * 560 : 800 * 80));
+            var times = new double[11];
+            float[] result = null;
+            for (int i = 0; i < times.Length; ++i)
+            {
+                long start = Stopwatch.GetTimestamp();
+                result = extract();
+                times[i] = (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;
+            }
+            Array.Sort(times);
+            CollectionAssert.AreEqual(reference, result);
+            TestContext.WriteLine($"{(senseVoice ? "SenseVoice" : "Kaldi")}: median_ms={times[5]:F3}; max_ms={times[10]:F3}; feature_count={result.Length}");
+        }
+
         [Test]
         public void FeaturesRetainBothEdgesUsingTheTrainingFrontend()
         {
@@ -71,6 +97,29 @@ namespace MNN.Unity.Tests
             Assert.AreEqual(2, frames);
             Assert.AreEqual(.6467474f, features[0], .0003f);
             Assert.AreEqual(.5411169f, features[80], .0003f);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void LongUtteranceMatchesIndependentlyExtractedWindows(bool centered)
+        {
+            const int inputFrames = 43;
+            var samples = new float[(inputFrames - 1) * 160 + 400];
+            for (int i = 0; i < samples.Length; ++i)
+                samples[i] = (i % 29 - 14) / 100f + (i % 7) / 20f;
+            var whole = MNNSenseVoiceFeatures.Extract(samples, out int frames, default, centered);
+            Assert.That(frames, Is.EqualTo(centered ? 8 : 7));
+            var pcm = new float[400 + 6 * 160];
+            for (int f = 0; f < frames; ++f)
+                for (int window = 0; window < 7; ++window)
+                {
+                    int source = Math.Max(0, Math.Min(inputFrames - 1, f * 6 + window - (centered ? 3 : 0)));
+                    int first = Math.Min(source, inputFrames - 7);
+                    Array.Copy(samples, first * 160, pcm, 0, pcm.Length);
+                    var isolated = MNNSenseVoiceFeatures.Extract(pcm, out _, default, centerLfr: false);
+                    CollectionAssert.AreEqual(isolated.Skip((source - first) * 80).Take(80),
+                        whole.Skip(f * 560 + window * 80).Take(80));
+                }
         }
 
         [Test]

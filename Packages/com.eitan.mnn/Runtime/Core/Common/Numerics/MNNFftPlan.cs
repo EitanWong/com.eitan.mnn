@@ -11,6 +11,14 @@ namespace MNN.Unity
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
         internal unsafe delegate void Kernel(double* real, double* imaginary, int* reversed, double* cosine, double* sine, int length, int inverse);
         internal static Kernel BurstKernel;
+        private static class SpeechFeatureTransform
+        {
+            internal static readonly MNNFftPlan Plan = new MNNFftPlan(512, preferBurst: false);
+        }
+
+        internal static void TransformSpeechFrame(double[] real, double[] imaginary) =>
+            SpeechFeatureTransform.Plan.Transform(real, imaginary);
+
         private readonly int[] _reversed;
         private readonly double[] _cosine, _sine;
         private readonly bool _bluestein;
