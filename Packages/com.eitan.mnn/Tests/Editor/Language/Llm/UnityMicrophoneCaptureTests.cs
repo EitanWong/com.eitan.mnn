@@ -314,6 +314,39 @@ namespace MNN.Unity.Tests
             _startedTicks + seconds * Stopwatch.Frequency);
 
         [Test]
+        public void EchoDrainPreservesPartialBoundaryAndFollowingPcmOnTheSameClock()
+        {
+            var input = StartSyntheticCapture();
+            var device = _gameObject.GetComponent<MNNRealtimeAudioDevice>();
+            var samples = new float[160];
+            var tail = new float[80];
+            var following = new float[160];
+            Array.Fill(tail, .5f);
+            Array.Fill(following, .75f);
+            Assert.True(input.Clip.SetData(tail, 320));
+            Assert.True(input.Clip.SetData(following, 400));
+            Poll(0);
+            Assert.True(device.TryReadCapture(samples, 0, out var first, out int firstCount));
+            Assert.That(firstCount, Is.EqualTo(160));
+
+            input.Position = 400;
+            _capture.FlushCaptureAsync(System.Threading.CancellationToken.None, keepContinuous: true).GetAwaiter().GetResult();
+            Assert.True(device.TryReadCapture(samples, 0, out var boundary, out int tailCount));
+            Assert.That(tailCount, Is.EqualTo(80));
+            Assert.That(new ArraySegment<float>(samples, 0, tailCount), Is.All.EqualTo(.5f));
+            Assert.False(boundary.Discontinuity);
+
+            input.Position = 560;
+            Poll(1);
+            Assert.True(device.TryReadCapture(samples, 0, out var next, out int nextCount));
+            Assert.That(nextCount, Is.EqualTo(160));
+            Assert.That(samples, Is.All.EqualTo(.75f));
+            Assert.False(next.Discontinuity);
+            Assert.That(next.StartFrame, Is.EqualTo(first.StartFrame + firstCount + tailCount));
+            Assert.That(next.MonotonicTicks, Is.EqualTo(first.MonotonicTicks + 240 * Stopwatch.Frequency / 16000));
+        }
+
+        [Test]
         public void EmptyPollAfterManualBoundaryDoesNotAnchorTheNextPcm()
         {
             var input = StartSyntheticCapture();

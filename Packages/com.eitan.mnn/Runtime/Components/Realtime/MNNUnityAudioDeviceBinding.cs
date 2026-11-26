@@ -14,6 +14,7 @@ namespace MNN.Unity
         private AudioSource _source;
         private AudioClip _speakerClip;
         private MNNSpeechOutputFilter _filter;
+        private ReferenceLease _echoReference;
         public string MicrophoneDevice { get; set; }
         public int MaximumInputSampleRate { get; set; } = 96000;
         public override IMNNAudioCaptureSource Capture => _playback;
@@ -74,7 +75,8 @@ namespace MNN.Unity
         private MNNRealtimeOutputPipeline _boundOutput;
         private MNNRealtimeOutputPipeline GetBoundOutput() => _boundOutput ?? throw new InvalidOperationException("Bind output before starting playback.");
         public override void SetCaptureEnabled(bool enabled) { if (_playback != null) _playback.CaptureEnabled = enabled; }
-        public override Task FlushCaptureAsync(CancellationToken token) => _microphone.FlushCaptureAsync(token);
+        public override Task FlushCaptureAsync(CancellationToken token) =>
+            _microphone.FlushCaptureAsync(token, keepContinuous: _echoReference?.IsBound == true);
         public override IDisposable BindEchoReference(MNNEchoCancellationWorker worker)
         {
             AudioListener listener = null;
@@ -84,7 +86,7 @@ namespace MNN.Unity
             if (listener == null) throw new InvalidOperationException("Add an active AudioListener before using Unity echo processing.");
             var tap = listener.GetComponent<MNNUnityEchoReferenceTap>() ?? listener.gameObject.AddComponent<MNNUnityEchoReferenceTap>();
             tap.Bind(worker, OutputFormat.SampleRate, _playback.GetUnityDspBufferMilliseconds());
-            return new ReferenceLease(tap, worker);
+            return _echoReference = new ReferenceLease(tap, worker);
         }
         public override MNNRealtimeDeviceSnapshot ReadState()
         {
@@ -105,10 +107,11 @@ namespace MNN.Unity
         { if (_source == null) throw new InvalidOperationException("Assistant playback is not open."); _source.volume = volume; }
         public override void StopCapture() { if (_microphone != null) _microphone.StopCapture(); }
         public override void StopPlayback() { if (_playback != null) _playback.StopOutput(); }
-        public override void ResetForRetry() { _boundOutput = null; _speakerClip = null; _filter = null; _source = null; }
+        public override void ResetForRetry() { _boundOutput = null; _speakerClip = null; _filter = null; _source = null; _echoReference = null; }
         private sealed class ReferenceLease : IDisposable
         {
             private MNNUnityEchoReferenceTap _tap; private readonly MNNEchoCancellationWorker _worker;
+            internal bool IsBound => _tap != null;
             internal ReferenceLease(MNNUnityEchoReferenceTap tap, MNNEchoCancellationWorker worker) { _tap = tap; _worker = worker; }
             public void Dispose() { if (_tap != null) _tap.Detach(_worker); _tap = null; }
         }

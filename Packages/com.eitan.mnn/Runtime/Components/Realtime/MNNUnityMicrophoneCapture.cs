@@ -327,19 +327,22 @@ namespace MNN.Unity
 
         /// <summary>Main thread. Publish all samples captured at this recording boundary,
         /// waiting for bounded queue backpressure without stopping physical recording.</summary>
-        public Task FlushCaptureAsync(CancellationToken token)
+        public Task FlushCaptureAsync(CancellationToken token) => FlushCaptureAsync(token, keepContinuous: false);
+
+        internal Task FlushCaptureAsync(CancellationToken token, bool keepContinuous)
         {
             EnsureMainThread();
             if (!_drain.IsCompleted) return _drain;
-            return _drain = DrainBoundaryAsync(token);
+            return _drain = DrainBoundaryAsync(token, keepContinuous);
         }
 
-        private async Task DrainBoundaryAsync(CancellationToken token)
+        private async Task DrainBoundaryAsync(CancellationToken token, bool keepContinuous)
         {
             token.ThrowIfCancellationRequested();
             if (!IsCapturing) return;
             AudioClip recording = _microphoneClip;
             _draining = true;
+            bool completed = false;
             try
             {
                 ReadCapture(Input.GetPosition(_deviceName), Stopwatch.GetTimestamp(), true);
@@ -366,11 +369,19 @@ namespace MNN.Unity
                     PublishCapture(tail, offset, count);
                     offset += count;
                 }
+                if (keepContinuous)
+                {
+                    // The echo worker still needs the following PCM to release delayed output.
+                    _readPosition = (_readPosition + frames) % recording.samples;
+                    _unreadFrames = 0;
+                    Interlocked.Exchange(ref _lastCaptureLagFrames, 0);
+                }
+                completed = true;
             }
             finally
             {
                 _draining = false;
-                if (IsCapturing && ReferenceEquals(recording, _microphoneClip))
+                if (!(completed && keepContinuous) && IsCapturing && ReferenceEquals(recording, _microphoneClip))
                 {
                     // Do not publish post-boundary audio into the recording just completed.
                     int position = Input.GetPosition(_deviceName);
