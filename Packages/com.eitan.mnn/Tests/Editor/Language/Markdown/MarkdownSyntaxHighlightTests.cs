@@ -56,6 +56,14 @@ namespace MNN.Unity.Tests.Markdown
         }
 
         [Test]
+        public void LiteralCodePreservesEveryCharacterAndNeutralizesEachTagOpener()
+        {
+            const string code = "<<A deliberately long span without markup 🌐\n<b>\0</b><";
+            string expected = "<color=#C9D4EA>" + code.Replace("<", "<\u200B").Replace('\0', '\uFFFD') + "</color>";
+            Assert.AreEqual(expected, MNNMarkdownRenderer.ToCodeRichText(code, "text"));
+        }
+
+        [Test]
         public void KeywordsInsideIdentifiersDoNotReceiveKeywordColor()
         {
             const string code = "returnValue = stringify42 + diff;";

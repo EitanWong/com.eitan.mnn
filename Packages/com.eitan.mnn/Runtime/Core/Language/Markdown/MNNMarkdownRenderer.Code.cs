@@ -43,6 +43,18 @@ namespace MNN.Unity
 
         private static void AppendCodeRange(StringBuilder output, string source, int start, int end)
         {
+            while (end - start >= 16)
+            {
+                int tag = source.IndexOf('<', start, end - start);
+                if (tag < 0)
+                {
+                    output.Append(source, start, end - start);
+                    return;
+                }
+                output.Append(source, start, tag - start);
+                AppendEscaped(output, '<');
+                start = tag + 1;
+            }
             for (int i = start; i < end; ++i) AppendEscaped(output, source[i]);
         }
 
