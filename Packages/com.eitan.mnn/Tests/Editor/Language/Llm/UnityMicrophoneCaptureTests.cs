@@ -314,6 +314,32 @@ namespace MNN.Unity.Tests
             _startedTicks + seconds * Stopwatch.Frequency);
 
         [Test]
+        public void EmptyPollAfterManualBoundaryDoesNotAnchorTheNextPcm()
+        {
+            var input = StartSyntheticCapture();
+            Poll(0);
+            var device = _gameObject.GetComponent<MNNRealtimeAudioDevice>();
+            var block = new float[160];
+            Assert.True(device.TryReadCapture(block, 0, out _, out _));
+            var drain = _capture.FlushCaptureAsync(System.Threading.CancellationToken.None);
+            Assert.True(drain.IsCompleted);
+            drain.GetAwaiter().GetResult();
+
+            long emptyAt = Stopwatch.GetTimestamp() + Stopwatch.Frequency / 100;
+            _capture.PollCapture(_startedAt + .01f, emptyAt);
+            Assert.False(device.HasPendingCaptureFrames);
+
+            long filledAt = emptyAt + Stopwatch.Frequency / 10;
+            input.Position += block.Length;
+            _capture.PollCapture(_startedAt + .11f, filledAt);
+            Assert.True(device.TryReadCapture(block, 0, out var info, out int count));
+            Assert.That(count, Is.EqualTo(block.Length));
+            Assert.That(block, Is.All.EqualTo(.25f));
+            Assert.True(info.Discontinuity);
+            Assert.That(info.MonotonicTicks, Is.EqualTo(filledAt - Stopwatch.Frequency / 100));
+        }
+
+        [Test]
         public void MonitorKeepsUpdatingWhenTheRecognitionQueueIsFull()
         {
             var input = StartSyntheticCapture();

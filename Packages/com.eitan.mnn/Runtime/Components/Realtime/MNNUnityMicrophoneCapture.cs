@@ -421,7 +421,8 @@ namespace MNN.Unity
             }
             int available = _unreadFrames;
             _lastPollTicks = nowTicks;
-            if (_sampleClockOrigin == 0)
+            // An unchanged device cursor does not timestamp the next capture interval.
+            if (_sampleClockOrigin == 0 && available > 0)
                 _sampleClockOrigin = nowTicks - (long)available * Stopwatch.Frequency / _captureRate;
             while (available >= blockFrames || flush && available > 0)
             {

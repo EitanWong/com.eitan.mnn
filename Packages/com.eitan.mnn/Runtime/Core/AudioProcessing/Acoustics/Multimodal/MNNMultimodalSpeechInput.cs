@@ -16,6 +16,13 @@ namespace MNN.Unity
         public string TrackId { get; }
         public MNNVisualSpeechFrames(float[] frames, int frameCount, double startedAt, string trackId,
             int width = 112, int height = 112, double framesPerSecond = 25)
+            : this(frames, frameCount, startedAt, trackId, width, height, framesPerSecond, false) { }
+
+        internal static MNNVisualSpeechFrames TakeValidatedCrops(float[] frames, int frameCount, double startedAt, string trackId) =>
+            new MNNVisualSpeechFrames(frames, frameCount, startedAt, trackId, 112, 112, 25, true);
+
+        private MNNVisualSpeechFrames(float[] frames, int frameCount, double startedAt, string trackId,
+            int width, int height, double framesPerSecond, bool ownsValidatedFrames)
         {
             MNNPresenceOptions.RequireTime(startedAt, nameof(startedAt));
             MNNPresenceOptions.RequireTime(framesPerSecond, nameof(framesPerSecond));
@@ -24,9 +31,10 @@ namespace MNN.Unity
             if (frameCount < 1 || frameCount / framesPerSecond > 3 || frames == null || frames.Length != (long)frameCount * width * height)
                 throw new ArgumentException("Supply at most three seconds of complete normalized grayscale frames.", nameof(frames));
             if (string.IsNullOrWhiteSpace(trackId)) throw new ArgumentException("Supply one stable target track.", nameof(trackId));
-            foreach (float value in frames)
-                if (float.IsNaN(value) || float.IsInfinity(value)) throw new ArgumentException("Visual samples must be finite.", nameof(frames));
-            _frames = (float[])frames.Clone();
+            _frames = ownsValidatedFrames ? frames : (float[])frames.Clone();
+            if (!ownsValidatedFrames)
+                foreach (float value in _frames)
+                    if (float.IsNaN(value) || float.IsInfinity(value)) throw new ArgumentException("Visual samples must be finite.", nameof(frames));
             FrameCount = frameCount;
             StartedAt = startedAt;
             TrackId = trackId;
